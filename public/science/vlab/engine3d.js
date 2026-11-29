@@ -70,18 +70,19 @@ function room(scene){const wall=new T.Mesh(new T.PlaneGeometry(14,7),MAT.std("#f
 /* ---------- تحكّم بالإصبع ---------- */
 function controls(cam,dom,target,opt){const S={th:opt.th||0,ph:opt.ph||1.15,r:opt.r||4.2,tth:opt.th||0,tph:opt.ph||1.15,tr:opt.r||4.2};const P=new Map();let last=null,moved=0,pinch=0;
  const apply=()=>{S.th+=(S.tth-S.th)*.15;S.ph+=(S.tph-S.ph)*.15;S.r+=(S.tr-S.r)*.15;cam.position.set(target.x+S.r*Math.sin(S.ph)*Math.sin(S.th),target.y+S.r*Math.cos(S.ph),target.z+S.r*Math.sin(S.ph)*Math.cos(S.th));cam.lookAt(target)};
- dom.addEventListener("pointerdown",e=>{dom.setPointerCapture(e.pointerId);P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(P.size===2){const[a,b]=[...P.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
+ dom.addEventListener("pointerdown",e=>{e.preventDefault();if(P.size>=2)return;try{dom.setPointerCapture(e.pointerId)}catch(_){}P.set(e.pointerId,[e.clientX,e.clientY]);moved=0;if(P.size===2){const[a,b]=[...P.values()];pinch=Math.hypot(a[0]-b[0],a[1]-b[1])}});
  dom.addEventListener("pointermove",e=>{if(!P.has(e.pointerId))return;const p=P.get(e.pointerId);const dx=e.clientX-p[0],dy=e.clientY-p[1];P.set(e.pointerId,[e.clientX,e.clientY]);
   if(P.size===1){moved+=Math.abs(dx)+Math.abs(dy);S.tth-=dx*.008;S.tph=Math.max(.45,Math.min(1.5,S.tph-dy*.006));S.tth=Math.max(-1.2,Math.min(1.2,S.tth))}
   else if(P.size===2){const[a,b]=[...P.values()];const d=Math.hypot(a[0]-b[0],a[1]-b[1]);S.tr=Math.max(opt.min||2,Math.min(opt.max||7,S.tr*pinch/d));pinch=d;moved=99}});
- const up=e=>{const was=P.has(e.pointerId);P.delete(e.pointerId);if(was&&moved<6&&opt.onTap)opt.onTap(e)};dom.addEventListener("pointerup",up);dom.addEventListener("pointercancel",e=>P.delete(e.pointerId));
+ const up=e=>{const was=P.has(e.pointerId);P.delete(e.pointerId);if(was&&moved<6&&opt.onTap)opt.onTap(e)};dom.addEventListener("pointerup",up);dom.addEventListener("pointercancel",e=>P.delete(e.pointerId));dom.addEventListener("lostpointercapture",e=>P.delete(e.pointerId));dom.addEventListener("contextmenu",e=>e.preventDefault());
  dom.addEventListener("wheel",e=>{e.preventDefault();S.tr=Math.max(opt.min||2,Math.min(opt.max||7,S.tr*(1+Math.sign(e.deltaY)*.1)))},{passive:false});
  dom.addEventListener("dblclick",()=>{S.tth=opt.th||0;S.tph=opt.ph||1.15;S.tr=opt.r||4.2});
  return{apply,S,reset(){S.tth=opt.th||0;S.tph=opt.ph||1.15;S.tr=opt.r||4.2}}}
 /* ---------- التهيئة ---------- */
 V3.ok=function(){try{const c=document.createElement("canvas");return !!(c.getContext("webgl2")||c.getContext("webgl"))}catch(e){return false}};
 V3.init=function(host,def,S){const w=host.clientWidth||400,h=Math.round(w*(def.aspect||.78));
- const renderer=new T.WebGLRenderer({antialias:true,powerPreference:"high-performance"});renderer.setPixelRatio(Math.min(2,devicePixelRatio||1));renderer.setSize(w,h);
+ const BUD=[1.6e6,1e6,6e5,3.5e5];let lowered=0;const prFor=(W,H)=>Math.max(.5,Math.min(2,devicePixelRatio||1,Math.sqrt(BUD[lowered]/Math.max(1,W*H))));
+ const renderer=new T.WebGLRenderer({antialias:w*h<5e5,powerPreference:"high-performance"});renderer.setPixelRatio(prFor(w,h));renderer.setSize(w,h);
  renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.05;renderer.shadowMap.enabled=true;renderer.shadowMap.type=T.PCFSoftShadowMap;
  host.append(renderer.domElement);renderer.domElement.style.cssText="display:block;width:100%;height:auto;touch-action:none;border-radius:0";
  const scene=new T.Scene();scene.environment=envMap(renderer);scene.background=new T.Color("#3a2e2e");scene.fog=new T.Fog("#3a2e2e",8,16);
@@ -94,9 +95,10 @@ V3.init=function(host,def,S){const w=host.clientWidth||400,h=Math.round(w*(def.a
   const hits=ray.intersectObjects(ctx.taps,true);if(hits.length&&def.tap){let o=hits[0].object;while(o&&!o.userData.tap)o=o.parent;if(o)def.tap(o.userData.tap,S,ctx)}}}));
  ctx.ctl=ctl;const world=def.build(ctx,S)||{};
  scene.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});
- const ro=new ResizeObserver(()=>{const W=host.clientWidth;if(!W)return;const H=Math.round(W*(def.aspect||.78));renderer.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()});ro.observe(host);
+ const ro=new ResizeObserver(()=>{const W=host.clientWidth;if(!W)return;const H=Math.round(W*(def.aspect||.78));renderer.setPixelRatio(prFor(W,H));renderer.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()});ro.observe(host);
  // جودة تتكيّف مع قدرة الجهاز
- let acc=0,fr=0,lowered=0;
- return{ctx,render(Sm,t,dt,Sraw){acc+=dt;fr++;if(acc>2.5){const avg=acc/fr;acc=0;fr=0;if(avg>.045&&lowered<2){lowered++;if(lowered===1)renderer.setPixelRatio(Math.min(1.25,devicePixelRatio||1));else{renderer.setPixelRatio(1);renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material&&o.material.transmission){o.material.transmission=0;o.material.opacity=.25;o.material.needsUpdate=true}})}const W2=host.clientWidth;renderer.setSize(W2,Math.round(W2*(def.aspect||.78)))}}
+ let acc=0,fr=0,lite=false;
+ const goLite=()=>{if(lite)return;lite=true;renderer.shadowMap.enabled=false;scene.traverse(o=>{if(o.material){if(o.material.transmission){o.material.transmission=0;o.material.opacity=.25;o.material.transparent=true}o.material.needsUpdate=true}})};
+ return{ctx,render(Sm,t,dt,Sraw){acc+=Math.min(dt,.25);fr++;if(acc>1.5){const avg=acc/fr;acc=0;fr=0;if(avg>.038&&lowered<BUD.length-1){lowered++;if(lowered>=2)goLite();const W2=host.clientWidth,H2=Math.round(W2*(def.aspect||.78));renderer.setPixelRatio(prFor(W2,H2));renderer.setSize(W2,H2)}}
   ctl.apply();def.update&&def.update(ctx,world,Sm,t,dt,Sraw);renderer.render(scene,cam)}}};
 })();

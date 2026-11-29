@@ -73,12 +73,20 @@ VLab.run=function(def,root){
  const body=el("div");
  const panel=el("div",{class:"panel"},el("div",{class:"tabs"},tabV,tabR),body);
  let tab="v";tabV.onclick=()=>{tab="v";tabV.className="on";tabR.className="";drawVars()};tabR.onclick=()=>{tab="r";tabR.className="on";tabV.className="";drawReads()};
+ function touchRange(r){/* سحب موثوق باللمس على الشاشات التفاعلية: النقر في أي مكان على المسار يحرّك المؤشّر */
+  r.style.touchAction="none";let on=false;
+  const set=e=>{const b=r.getBoundingClientRect();if(!b.width)return;let f=(e.clientX-b.left)/b.width;f=Math.min(1,Math.max(0,f));if(getComputedStyle(r).direction==="rtl")f=1-f;
+   const mn=+r.min,mx=+r.max,st=+r.step||1;let val=mn+Math.round(f*(mx-mn)/st)*st;val=Math.min(mx,Math.max(mn,+val.toFixed(6)));if(+r.value!==val){r.value=val;r.oninput&&r.oninput()}};
+  r.addEventListener("pointerdown",e=>{e.preventDefault();on=true;try{r.setPointerCapture(e.pointerId)}catch(_){}set(e)});
+  r.addEventListener("pointermove",e=>{if(on){e.preventDefault();set(e)}});
+  const end=()=>{if(!on)return;on=false;r.onchange&&r.onchange()};r.addEventListener("pointerup",end);r.addEventListener("pointercancel",end);r.addEventListener("lostpointercapture",end);
+  r.addEventListener("touchstart",e=>e.preventDefault(),{passive:false});r.addEventListener("mousedown",e=>e.preventDefault())}
  function pctOf(v){return ((S[v.k]-v.min)/(v.max-v.min)*100)+"%"}
  function drawVars(){if(tab!=="v")return;body.replaceChildren(el("p",{class:"hint"},"🎛️ حرّكي المؤشّر وراقبي ما يحدث في التجربة"));
   def.vars.forEach(v=>{if(v.hide&&v.hide(S))return;const vv=el("span",{class:"vv"},fmt(v));const box=el("div",{class:"var",style:{"--c":v.c||"#7A1F2E"}},el("div",{class:"hd"},el("span",{class:"lb",style:{color:v.c}},LB(v)+(v.unit?" ("+v.unit+")":"")),vv));
    if(v.type==="seg"){const sg=el("div",{class:"seg"});OP(v).forEach(([val,t])=>{const b=el("button",{class:S[v.k]===val?"on":"",onclick:()=>{S[v.k]=val;hist[v.k].add(val);if(def.onSeg)def.onSeg(S,v.k);[...sg.children].forEach(x=>x.className="");b.className="on";vv.textContent=fmt(v);if(def.dyn)drawVars();check()}},t);sg.append(b)});box.append(sg)}
    else{const r=el("input",{type:"range",min:v.min,max:v.max,step:v.step||1,value:S[v.k]});r.style.setProperty("--p",pctOf(v));
-    r.oninput=()=>{S[v.k]=+r.value;r.style.setProperty("--p",pctOf(v));vv.textContent=fmt(v)};r.onchange=()=>{hist[v.k].add(S[v.k]);check()};
+    r.oninput=()=>{S[v.k]=+r.value;r.style.setProperty("--p",pctOf(v));vv.textContent=fmt(v)};r.onchange=()=>{hist[v.k].add(S[v.k]);check()};touchRange(r);
     const tk=el("div",{class:"ticks"});(v.ticks||[v.min,(v.min+v.max)/2,v.max]).slice().sort((a,b)=>a-b).forEach(t=>tk.append(el("span",{},String(t))));box.append(r,tk)}
    body.append(box)})}
  function OP(v){return typeof v.opts==="function"?v.opts(S):v.opts}

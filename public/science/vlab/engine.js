@@ -2,7 +2,7 @@
 (function(){
 const EXPS=[];const W=960,H=600;
 const VLab=window.VLab={W,H,EXPS,reg(d){EXPS.push(d)},get(id){return EXPS.find(e=>e.id===id)}};
-const el=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a){if(x==="class")e.className=a[x];else if(x.startsWith("on"))e.addEventListener(x.slice(2),a[x]);else if(x==="style"){for(const k in a[x])k.startsWith("--")?e.style.setProperty(k,a[x][k]):e.style[k]=a[x][k]}else e.setAttribute(x,a[x])}k.flat().forEach(c=>c!=null&&e.append(c.nodeType?c:document.createTextNode(c)));return e};
+const el=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a){if(x==="class")e.className=a[x];else if(x.startsWith("on"))e.addEventListener(x.slice(2),a[x]);else if(x==="style"&&typeof a[x]==="string")e.style.cssText=a[x];else if(x==="style"){for(const k in a[x])k.startsWith("--")?e.style.setProperty(k,a[x][k]):e.style[k]=a[x][k]}else e.setAttribute(x,a[x])}k.flat().forEach(c=>c!=null&&e.append(c.nodeType?c:document.createTextNode(c)));return e};
 VLab.el=el;
 const LS={get(k,d){try{return JSON.parse(localStorage.getItem(k))??d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 

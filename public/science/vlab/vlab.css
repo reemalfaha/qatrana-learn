@@ -87,3 +87,11 @@ h1,h2,h3{font-family:var(--fd);margin:0;line-height:1.35}
 
 .stage.s3{background:#2a2020}.hint3{position:absolute;top:8px;inset-inline:8px;text-align:center;color:#F3DFA8;font-size:12.5px;font-weight:700;background:rgba(20,10,14,.55);border-radius:12px;padding:3px 8px;pointer-events:none;animation:h3 6s forwards}@keyframes h3{0%,70%{opacity:1}100%{opacity:0}}
 .tag3{position:absolute;top:8px;inset-inline-start:8px;background:linear-gradient(135deg,#B8902A,#e7c46a);color:#2b1218;font-weight:900;font-size:13px;border-radius:10px;padding:2px 10px}.exp .th{position:relative}
+/* الشاشات العريضة (السبّورة التفاعلية واللابتوب): المسرح والمتغيّرات جنبًا إلى جنب */
+@media (min-width:1200px) and (min-aspect-ratio:4/3){
+ .wrap:has(.labbox){max-width:min(1640px,96vw)}
+ .labbox{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(360px,1fr);align-items:start}
+ .labbox>.tb,.labbox>.ch{grid-column:1/-1}
+ .labbox>.stage{grid-column:1;align-self:stretch;display:flex;flex-direction:column;justify-content:center}
+ .labbox>.panel{grid-column:2;grid-row:3;max-height:calc(100vh - 150px);overflow-y:auto}
+}

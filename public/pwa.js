@@ -1,5 +1,6 @@
 /* تثبيت المنصة كتطبيق على الجوال — منصة القطرانة للتعلّم الرقمي — تصميم وتنفيذ: نوال بني عطية */
 (function(){
+(function(){const sc=document.createElement("script");sc.src="/back.js";sc.defer=true;document.head.appendChild(sc)})();
 if ("serviceWorker" in navigator) addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}));
 const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
 if (standalone) return;

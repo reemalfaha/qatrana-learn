@@ -56,6 +56,10 @@ VLab.run=function(def,root){
  const NBK="vlab.nb."+def.id;const nb=LS.get(NBK,{a:{},recs:[]});const recs=nb.recs;
  const done=new Set();
  const cv=el("canvas",{width:W,height:H});const ctx=cv.getContext("2d");
+ if(def.ptr){/* تفاعل مباشر بالإصبع على المسرح */cv.style.touchAction="none";let act=false;const PP=e=>{const r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]};
+  cv.addEventListener("pointerdown",e=>{const[x,y]=PP(e);if(def.ptr("down",x,y,S)){act=true;e.preventDefault();cv.style.cursor="grabbing";try{cv.setPointerCapture(e.pointerId)}catch(_){}}});
+  cv.addEventListener("pointermove",e=>{const[x,y]=PP(e);if(act){e.preventDefault();def.ptr("move",x,y,S)}else cv.style.cursor=def.ptr("hover",x,y,S)?"grab":""});
+  const pu=e=>{if(!act)return;act=false;cv.style.cursor="";const[x,y]=PP(e);def.ptr("up",x,y,S)};cv.addEventListener("pointerup",pu);cv.addEventListener("pointercancel",pu);cv.addEventListener("contextmenu",e=>e.preventDefault())}
  if(def.drag){let L=null;cv.style.touchAction="none";cv.style.cursor="grab";cv.addEventListener("pointerdown",e=>{L=[e.clientX,e.clientY];cv.setPointerCapture(e.pointerId)});cv.addEventListener("pointermove",e=>{if(!L)return;const r=cv.getBoundingClientRect(),k=W/r.width;def.drag((e.clientX-L[0])*k,(e.clientY-L[1])*k,S);L=[e.clientX,e.clientY]});const up=()=>L=null;cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",up)}
  const toast=el("div",{class:"toast"});
  const starsEl=el("span",{class:"stars"});const chs=def.challenges.map(c=>el("span",{class:"cq"},c.t));

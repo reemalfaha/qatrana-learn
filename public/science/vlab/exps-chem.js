@@ -29,8 +29,21 @@ VLab.reg({id:"c10-ionic",preview:{st:85},icon:"⚡",grade:"الصف العاشر
  read(s){const P=IONIC[s.p],vm=val(P.m),vx=val(P.x),q=vm;const dn=s.st>=45;
   return[{label:"إلكترونات تكافؤ الفلزّ ("+P.m+")",val:vm},{label:"إلكترونات تكافؤ اللافلزّ ("+P.x+")",val:vx},{label:"عدد الإلكترونات المنتقلة",val:vm*P.nm},
    {label:"أيون الفلزّ",val:dn?P.m+sup(q+"+"):"لم يتكوّن بعد"},{label:"أيون اللافلزّ",val:dn?P.x+sup((8-vx)+"-"):"لم يتكوّن بعد"},{label:"الصيغة الكيميائية",val:s.st>=75?sub(s.p):"…"}]},
- onSeg(S){S.st=0},
+ onSeg(S){S.st=0;S._tr=[];S._auto=0;S._drag=null},
+ ptr(type,x,y,S){/* الطالبة تسحب الإلكترون بإصبعها من الفلزّ إلى اللافلزّ */
+  const P=IONIC[S.p],L=ionicLayout(P),vm=val(P.m),vx=val(P.x),N=vm*P.nm,TR=S._tr||(S._tr=[]);
+  const gv=i=>TR.filter(q=>q[0]===i).length,rc=j=>TR.filter(q=>q[1]===j).length;
+  const near=(a,pad)=>Math.hypot(x-a.x,y-300)<=RING(EL[a.s].sh.length-1)+pad;
+  if(type==="hover")return S.st<40&&L.some((a,i)=>a.m&&near(a,30)&&gv(i)<vm);
+  if(type==="down"){if(S.st>=40||S._auto)return false;const i=L.findIndex((a,i)=>a.m&&near(a,35)&&gv(i)<vm);if(i<0)return false;S._drag={i,x,y};return true}
+  if(type==="move"){if(S._drag){S._drag.x=x;S._drag.y=y}return true}
+  if(type==="up"){const d=S._drag;S._drag=null;if(!d)return true;const j=L.findIndex((b,j)=>!b.m&&near(b,55)&&rc(j)<8-vx);
+   if(j>=0){TR.push([d.i,j]);const T=TR.length;VLab.cur.set("st",Math.round(4000*T/N)/100);if(T>=N)S._auto=1}return true}},
  draw(c,s,t,dt,S){const P=IONIC[S.p],L=ionicLayout(P),st=s.st;const vm=val(P.m),vx=val(P.x);const per=vm; // كل ذرّة فلزّ تعطي vm
+  const NT=vm*P.nm,TR=S._tr||(S._tr=[]);
+  if(TR.length&&!S._auto&&!S._drag&&S.st<40&&Math.abs(S.st-40*TR.length/NT)>.6)S._tr=[];
+  const TRc=S._tr,dragMode=(TRc.length>0||!!S._drag)&&S.st<=40;
+  if(S._auto){if(S.st<100){S._acc=(S._acc||0)+dt;if(S._acc>.06){S._acc=0;VLab.cur.set("st",Math.min(100,Math.round(S.st)+2))}}else S._auto=0}
   const pT=Math.min(1,st/40),pI=Math.max(0,Math.min(1,(st-40)/30)),pA=Math.max(0,(st-70)/30);
   const cx=480,y=300;L.forEach(a=>{a.dx=a.x+(cx-a.x)*.22*pA});
   // ربط كل ذرّة فلزّ باللافلزّ الذي تعطيه
@@ -40,20 +53,25 @@ VLab.reg({id:"c10-ionic",preview:{st:85},icon:"⚡",grade:"الصف العاشر
   if(pA>0){pairs.forEach(([i,j])=>{const a=L[i],b=L[j];c.strokeStyle="rgba(255,138,101,"+(.4+.4*Math.sin(t*5))+")";c.lineWidth=5;c.setLineDash([10,8]);c.lineDashOffset=-t*30;c.beginPath();c.moveTo(a.dx,y);c.lineTo(b.dx,y);c.stroke();c.setLineDash([])});
    label(c,cx,y+168,"قوّة تجاذب كهربائية بين الأيونات الموجبة والسالبة","#ffb199",22)}
   L.forEach((a,i)=>{const sh=EL[a.s].sh.slice();const sc=a.m?1-.18*pI:1+.1*pI;c.save();c.translate(a.dx,y);c.scale(sc,sc);
-   if(a.m){const outer=sh[sh.length-1];const left=Math.round(outer*(1-pT));const sh2=sh.slice();sh2[sh2.length-1]=left;c.globalAlpha=1;
+   if(a.m){const outer=sh[sh.length-1];const left=dragMode?Math.max(0,outer-TRc.filter(q=>q[0]===i).length-(S._drag&&S._drag.i===i?1:0)):Math.round(outer*(1-pT));const sh2=sh.slice();sh2[sh2.length-1]=left;c.globalAlpha=1;
     if(pI>0&&left===0){const s3=sh.slice(0,-1);c.globalAlpha=pI;bohr(c,0,0,a.s,s3,{t});c.globalAlpha=1-pI;bohr(c,0,0,a.s,sh2,{t,skipOuter:true});c.globalAlpha=1}else bohr(c,0,0,a.s,sh2,{t})}
-   else{const add=Math.round((take[i]||0)*pT);const sh2=sh.slice();sh2[sh2.length-1]+=add;bohr(c,0,0,a.s,sh2,{t,ec:"#ffd34d"})}
+   else{const add=dragMode?TRc.filter(q=>q[1]===i).length:Math.round((take[i]||0)*pT);const sh2=sh.slice();sh2[sh2.length-1]+=add;bohr(c,0,0,a.s,sh2,{t,ec:"#ffd34d"})}
    c.restore();
    if(pI>0){const r=RING(EL[a.s].sh.length-(a.m?2:1))*sc+12;c.save();c.globalAlpha=pI;c.strokeStyle="#f3dfa8";c.lineWidth=3;
     c.beginPath();c.moveTo(a.dx-r+10,y-r);c.lineTo(a.dx-r,y-r);c.lineTo(a.dx-r,y+r);c.lineTo(a.dx-r+10,y+r);c.moveTo(a.dx+r-10,y-r);c.lineTo(a.dx+r,y-r);c.lineTo(a.dx+r,y+r);c.lineTo(a.dx+r-10,y+r);c.stroke();
     label(c,a.dx+r+16,y-r,a.m?sup(vm+"+"):sup((8-vx)+"-"),a.m?"#ff9a7a":"#7ad0ff",30);c.restore()}
    label(c,a.dx,y+(a.m?110:120),a.m?(pI>.5?"أيون موجب":"ذرّة فلزّ "+a.s):(pI>.5?"أيون سالب":"ذرّة لافلزّ "+a.s),"#fff",22)});
   // إلكترونات منتقلة
-  if(pT>0&&pT<1){pairs.forEach(([i,j],pi)=>{const a=L[i],b=L[j];const n=P.nx===2||P.nm===2?1:per;for(let k=0;k<n;k++){const f=Math.min(1,Math.max(0,pT*1.2-k*.15));
+  if(S.st<40&&!S._auto){L.forEach((a,i)=>{if(!a.m||TRc.filter(q=>q[0]===i).length>=vm)return;const r=RING(EL[a.s].sh.length-1);c.save();c.strokeStyle="rgba(255,211,77,"+(.35+.3*Math.sin(t*4))+")";c.lineWidth=4;c.setLineDash([8,8]);c.lineDashOffset=-t*20;c.beginPath();c.arc(a.dx,y,r+14,0,7);c.stroke();c.restore()});
+   if(!S._drag)label(c,480,560,TRc.length?"👆 أحسنتِ! اسحبي الإلكترون التالي ("+TRc.length+" من "+NT+")":"👆 اسحبي بإصبعك إلكترونًا من الغلاف الخارجي لذرّة الفلزّ وأفلتيه على ذرّة اللافلزّ","#ffd34d",22)}
+  if(S._drag){const a=L[S._drag.i],r=RING(EL[a.s].sh.length-1);c.strokeStyle="rgba(255,211,77,.5)";c.lineWidth=2;c.setLineDash([6,6]);c.beginPath();c.moveTo(a.dx+r,y);c.lineTo(S._drag.x,S._drag.y);c.stroke();c.setLineDash([]);
+   L.forEach(b=>{if(b.m)return;const rb=RING(EL[b.s].sh.length-1);if(Math.hypot(S._drag.x-b.dx,S._drag.y-y)<=rb+55){c.save();c.strokeStyle="#7CFC9A";c.lineWidth=5;c.beginPath();c.arc(b.dx,y,rb+16,0,7);c.stroke();c.restore()}});
+   ball(c,S._drag.x,S._drag.y,13,"#ffd34d")}
+  if(!dragMode&&pT>0&&pT<1){pairs.forEach(([i,j],pi)=>{const a=L[i],b=L[j];const n=P.nx===2||P.nm===2?1:per;for(let k=0;k<n;k++){const f=Math.min(1,Math.max(0,pT*1.2-k*.15));
     const x0=a.dx+(b.dx>a.dx?1:-1)*RING(EL[a.s].sh.length-1),x1=b.dx-(b.dx>a.dx?1:-1)*RING(EL[b.s].sh.length-1);const xx=x0+(x1-x0)*f,yy=y-Math.sin(f*Math.PI)*(60+k*25);
     c.strokeStyle="rgba(255,211,77,.35)";c.lineWidth=2;c.beginPath();c.moveTo(x0,y);c.quadraticCurveTo((x0+x1)/2,y-(120+k*50),xx,yy);c.stroke();ball(c,xx,yy,8,"#ffd34d")}})}
   // المرحلة
-  const ph=st<5?"الذرّات منفصلة: حرّكي المؤشّر":st<40?"① انتقال الإلكترونات من الفلزّ إلى اللافلزّ":st<70?"② تكوّن الأيونات: كلّ أيون وصل إلى التوزيع الثُّماني":"③ التجاذب الكهربائي يكوّن المركّب الأيوني";
+  const ph=st<5?"الذرّات منفصلة: انقلي الإلكترونات بإصبعك":st<40?"① انتقال الإلكترونات من الفلزّ إلى اللافلزّ":st<70?"② تكوّن الأيونات: كلّ أيون وصل إلى التوزيع الثُّماني":"③ التجاذب الكهربائي يكوّن المركّب الأيوني";
   c.fillStyle="rgba(20,10,14,.82)";rr(c,40,100,560,50,12);c.fill();label(c,320,126,ph,"#f3dfa8",22);
   if(pA>.3){c.save();c.globalAlpha=Math.min(1,(pA-.3)*2);c.fillStyle="rgba(122,31,46,.9)";rr(c,cx-100,500,200,64,16);c.fill();c.strokeStyle="#B8902A";c.lineWidth=3;c.stroke();label(c,cx,533,sub(S.p),"#fff",42);c.restore()}},
  challenges:[{t:"كوّني رابطة NaCl كاملة",test:s=>s.p==="NaCl"&&s.st>=95},{t:"جرّبي 3 مركّبات مختلفة",test:(s,h)=>h.p.size>=3},{t:"كوّني MgCl₂ وراقبي انتقال إلكترونين",test:s=>s.p==="MgCl2"&&s.st>=95},{t:"سجّلي 3 قراءات",test:(s,h,r)=>r.length>=3}],
@@ -94,7 +112,12 @@ VLab.reg({id:"c10-covalent",icon:"🔗",grade:"الصف العاشر",subject:"�
  read(s){const M=MOL[s.m],I=molInfo(s.m);const ord=Math.max(...M.b.map(b=>b[2]));
   return[{label:"الجزيء",val:M.n+" "+sub(s.m)},{label:"أزواج الإلكترونات المشتركة",val:I.sh},{label:"نوع الرابطة",val:["","أحادية","ثنائية","ثلاثية"][ord]},
    {label:"أزواج غير رابطة (في الجزيء)",val:I.lpt},{label:"الشكل",val:M.shape},{label:"الزاوية بين الروابط",val:M.ang}]},
+ ptr(type,x,y,S){/* اسحبي الذرّات بإصبعك: للخارج تتباعد، ونحو المركز تتكوّن الرابطة */
+  if(type==="hover")return true;if(type==="down"){S._cv=[x,y];S._af=S.a;return true}
+  if(type==="move"&&S._cv){const d0=Math.hypot(S._cv[0]-480,S._cv[1]-300),d1=Math.hypot(x-480,y-300);S._cv=[x,y];S._af=Math.max(0,Math.min(100,S._af+(d0-d1)*.45));const na=Math.round(S._af);if(na!==S.a)VLab.cur.set("a",na);return true}
+  if(type==="up"){S._cv=null;return true}},
  draw(c,s,t,dt,S){const M=MOL[S.m],I=molInfo(S.m),ap=s.a/100,cx=480,cy=300;const bonded=ap>.85;
+  if(!S._cv)label(c,480,585,S.a>85?"👆 اسحبي الذرّات بإصبعك للخارج لتفكيك الرابطة، ثمّ نحو المركز لتكوينها":"👆 اسحبي الذرّات بإصبعك نحو المركز لتشترك في الإلكترونات","#ffd34d",20);
   if(S.v==="ball"){const rot=t*.6;const pr=M.a.map(x=>{const[X,Y,Z]=x[1];const xr=X*Math.cos(rot)+Z*Math.sin(rot),zr=-X*Math.sin(rot)+Z*Math.cos(rot);const k=150*(1+(1-ap)*1.4);return{x:cx+xr*k,y:cy+Y*k,z:zr,s:x[0]}});
    M.b.forEach(([i,j,o])=>{const A=pr[i],B=pr[j];const nx=-(B.y-A.y),ny=B.x-A.x,l=Math.hypot(nx,ny)||1;for(let k=0;k<o;k++){const off=(k-(o-1)/2)*12;c.strokeStyle="#cfd5de";c.lineWidth=7;c.beginPath();c.moveTo(A.x+nx/l*off,A.y+ny/l*off);c.lineTo(B.x+nx/l*off,B.y+ny/l*off);c.stroke()}});
    pr.map((p,i)=>[p,i]).sort((a,b)=>a[0].z-b[0].z).forEach(([p])=>{const r=(p.s==="H"?26:40)*(1+p.z*.12);ball(c,p.x,p.y,r,EL[p.s].c,p.s,EL[p.s].t)});

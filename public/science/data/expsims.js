@@ -44,4 +44,10 @@ for(const g in SCI.data)for(const k in SCI.data[g])SCI.data[g][k].units.forEach(
   if(window.BOOKX)l.exps.forEach((x,i)=>{const b=BOOKX[l.id+"-"+i];if(!b)return;["kind","src","goal","mats","safety"].forEach(k=>{if(b[k])x[k]=b[k];});if(b.steps&&b.steps.length)x.steps=b.steps.slice();if(b.qs&&b.qs.length)x.qs=b.qs.slice();});
   const bx=[];l.exps.forEach((x,i)=>{const key=l.id+"-"+i;if(KEEP[key]){x.sim=KEEP[key];return;}if(VX[key]){x.sim=S("vlab",VX[key],"🔬 "+x.t);bx.push(x.sim);return;}if(BXDONE.test(l.id)){x.sim=S("bx",key,"🧪 "+x.t);bx.push(x.sim);}});
   if(bx.length)l.sims=bx.concat(l.sims.filter(s=>s.lab!=="bx"));}));
+/* المختبر ثلاثي الأبعاد القديم (lab3d) دُمج في المختبر الافتراضي: كل تجاربه صارت هناك */
+const L3={osmosis:"b9-potato",flame:"c10-flame3d",indicator:"c9-indicator3d",surface:"p9-surface3d",crystals:"e10-crystals",density:"s8-density3d"};
+const to3=x=>x&&x.lab==="lab3d"&&L3[x.id]?S("vlab",L3[x.id],x.t):x;
+for(const g in SCI.data)for(const k in SCI.data[g])SCI.data[g][k].units.forEach(u=>u.lessons.forEach(l=>{
+  const seen=new Set();l.sims=l.sims.map(to3).filter(x=>{const id=x.lab+"|"+x.id;if(seen.has(id))return false;seen.add(id);return x.lab!=="lab3d"});
+  l.exps.forEach(x=>{x.sim=to3(x.sim)});}));
 })();

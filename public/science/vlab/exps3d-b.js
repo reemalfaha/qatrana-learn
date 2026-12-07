@@ -503,4 +503,39 @@ VLab.reg({id:"s8-dnamodel3d",three:1,icon:"🧬",grade:"الصف الثامن",s
   questions:[{q:"ما قاعدة تزاوج القواعد في DNA؟",a:"الأدينين (A) يرتبط مع الثايمين (T)، والسايتوسين (C) يرتبط مع الجوانين (G)."},{q:"ممّ يتكوّن جانبا السلّم؟",a:"من جزيئات سكّر رايبوز منقوص الأكسجين وفوسفات متبادلة."},{q:"إذا كان تسلسل سلسلة ATTGC فما تسلسل المتمّمة؟",a:"TAACG."}],
   concl:"يتكوّن DNA من سلسلتين ملتفّتين على شكل حلزون مزدوج، ترتبطان بقواعد نيتروجينية متزاوجة (A–T و C–G)."}});
 
+
+/* ======================= أثر نوع السطح في حركة جسم (منقولة من المختبر ثلاثي الأبعاد القديم) ======================= */
+const SRF={wood:["خشب أملس","#c8a46b",.12],card:["كرتون","#b98d5a",.22],sand:["رمل","#e6c98a",.5]};
+const srfDist=(k,b)=>Math.min(200,b*5/SRF[k][2]);/* cm: الارتفاع (5 cm لكل كتاب) ÷ معامل الاحتكاك */
+VLab.reg({id:"p9-surface3d",three:1,icon:"🚗",grade:"الصف التاسع",subject:"الفيزياء",unit:"الوحدة 2: القوّة والحركة",src:"كتاب الطالب",
+ title:"أثر نوع السطح في حركة سيارة",question:"كيف يؤثّر نوع السطح (قوّة الاحتكاك) في المسافة التي تقطعها سيارة قبل أن تتوقّف؟",view:{th:-.2,ph:1.08,r:8.2,min:3.5,max:12},target:[.1,.5,0],
+ vars:[{k:"sf",label:"نوع السطح",type:"seg",val:"wood",c:"#7A1F2E",opts:()=>Object.keys(SRF).map(k=>[k,SRF[k][0]])},{k:"b",label:"ارتفاع المنحدر (عدد الكتب)",unit:"",min:1,max:4,step:1,val:2,c:"#2b7bd6",ticks:[1,2,3,4]},
+  {k:"go",label:"انطلاق السيارة",unit:"%",min:0,max:100,step:1,val:0,c:"#B8902A",ticks:[0,50,100]}],
+ read(s){const h=s.b*5,v=Math.sqrt(2*9.8*h/100),d=srfDist(s.sf,s.b);return[{label:"ارتفاع المنحدر",val:h.toFixed(0),unit:"cm"},{label:"السرعة أسفل المنحدر",val:v.toFixed(2),unit:"m/s"},{label:"معامل الاحتكاك",val:SRF[s.sf][2].toFixed(2)},{label:"المسافة المقطوعة",val:s.go<100?"—":d.toFixed(0),unit:s.go<100?"":"cm"}]},
+ build(c,S){const W={};const scene=new T.Group();scene.scale.setScalar(.72);scene.position.set(1.7,0,0);c.scene.add(scene);W.G=scene;const U=.03;/* 1 cm = 0.03 وحدة */
+  W.track=new T.Mesh(new T.BoxGeometry(6.8,.04,1.1),M.std("#c8a46b",{roughness:.7}));W.track.position.set(.2,.02,0);W.track.receiveShadow=true;scene.add(W.track);
+  W.sand=new T.Group();for(let i=0;i<220;i++){const m=new T.Mesh(new T.SphereGeometry(.025+Math.random()*.03,6,4),M.std("#d9b874"));m.position.set(-3.2+Math.random()*6.7,.05,(Math.random()-.5));W.sand.add(m)}W.sand.visible=false;scene.add(W.sand);
+  const tape=V3.canvasTex(2048,64,(x,w,hh)=>{x.fillStyle="#ffe066";x.fillRect(0,0,w,hh);x.fillStyle="#222";for(let cm=0;cm<=200;cm+=5){const X=cm/200*w;x.fillRect(X,0,2,cm%50===0?40:cm%10===0?26:14);if(cm%50===0){x.font="bold 24px sans-serif";x.fillText(String(cm),X+4,58)}}});
+  const tm=new T.Mesh(new T.PlaneGeometry(200*U,.18),new T.MeshBasicMaterial({map:tape,toneMapped:false}));tm.rotation.x=-Math.PI/2;tm.position.set(-3.2+100*U,.05,.66);scene.add(tm);
+  W.stack=new T.Group();W.stack.position.set(-5.4,0,0);scene.add(W.stack);W.nb=0;
+  W.ramp=new T.Mesh(new T.BoxGeometry(3.2,.06,1),M.std("#d7b98e"));W.ramp.castShadow=true;scene.add(W.ramp);
+  const car=new T.Group();const body=new T.Mesh(new T.BoxGeometry(.7,.2,.42),M.std("#e53935",{metalness:.3,roughness:.35}));body.position.y=.2;body.castShadow=true;car.add(body);
+  const cab=new T.Mesh(new T.BoxGeometry(.36,.16,.38),M.std("#90caf9",{metalness:.2,roughness:.1}));cab.position.set(-.04,.37,0);car.add(cab);W.wh=[];
+  [[.22,.2],[-.22,.2],[.22,-.2],[-.22,-.2]].forEach(([x,z])=>{const w=new T.Mesh(new T.CylinderGeometry(.09,.09,.07,18),M.std("#212121"));w.rotation.x=Math.PI/2;w.position.set(x,.09,z);car.add(w);W.wh.push(w)});scene.add(car);W.car=car;
+  W.flag=new T.Mesh(new T.ConeGeometry(.08,.25,12),new T.MeshBasicMaterial({color:0x7A1F2E}));W.flag.rotation.x=Math.PI;scene.add(W.flag);W.dl=null;W.dk="";W.U=U;return W},
+ update(c,W,s,t,dt,S){const U=W.U,b=S.b;
+  if(W.nb!==b){while(W.stack.children.length)W.stack.remove(W.stack.children[0]);const cols=["#7A1F2E","#1d7f8c","#B8902A","#2f8f5b"];for(let i=0;i<b;i++){const m=new T.Mesh(new T.BoxGeometry(1.2,.3,1.5),M.std(cols[i%4]));m.position.y=.15+i*.32;m.castShadow=true;W.stack.add(m)}W.nb=b}
+  const sf=SRF[S.sf];W.track.material.color.set(sf[1]);W.ramp.material.color.set(S.sf==="wood"?"#d7b98e":sf[1]);W.sand.visible=S.sf==="sand";
+  const h=b*.32,L=3.2,ang=Math.asin(Math.min(.95,h/L)),dx=L*Math.cos(ang);W.ramp.position.set(-3.2-dx/2,h/2+.03,0);W.ramp.rotation.z=-ang;W.stack.position.x=-3.2-dx+.25;
+  const d=srfDist(S.sf,b)*U,p=s.go/100;let x,y,rz=-ang;
+  if(p<.4){const f=p/.4,q=f*f;x=-3.2-dx+.35+(dx-.35)*q;y=h*(1-q)+.06;}else{const f=(p-.4)/.6,q=1-(1-f)*(1-f);x=-3.2+d*q;y=.04;rz=0;}
+  W.car.position.set(x,y,0);W.car.rotation.z=rz;W.wh.forEach(w=>w.rotation.y=-x*3);
+  W.flag.visible=S.go>=100;W.flag.position.set(-3.2+d,.5+Math.sin(t*3)*.03,0);
+  const key=S.go>=100?srfDist(S.sf,b).toFixed(0):"";if(key!==W.dk){W.dk=key;if(W.dl){W.G.remove(W.dl);W.dl=null}if(key){W.dl=V3.label(key+" cm",{size:36});W.dl.position.set(-3.2+d,.95,0);W.G.add(W.dl)}}},
+ challenges:[{t:"جرّبي الأسطح الثلاثة",test:(s,h)=>h.sf&&h.sf.size>=3&&s.go>=100},{t:"اجعلي السيارة تقطع أكثر من 150 cm",test:s=>s.go>=100&&srfDist(s.sf,s.b)>150},{t:"سجّلي 4 قراءات",test:(s,h,r)=>r.length>=4}],
+ notebook:{goal:"أستقصي أثر قوّة الاحتكاك (نوع السطح) وارتفاع المنحدر في المسافة التي تقطعها سيارة قبل أن تتوقّف.",mats:"لوح خشب أملس، لوح كرتون، رمل، سيارة صغيرة، كتب، شريط قياس.",
+  steps:["اختاري نوع السطح وعدد الكتب.","حرّكي «انطلاق السيارة» إلى النهاية وسجّلي المسافة.","كرّري على الأسطح الثلاثة بالارتفاع نفسه.","غيّري عدد الكتب على سطح واحد وقارني."],
+  questions:[{q:"على أيّ سطح قطعت السيارة أقصر مسافة؟ ولماذا؟",a:"على الرمل، لأنّ قوّة الاحتكاك فيه أكبر فتُبطئ السيارة أسرع."},{q:"ماذا يحدث للمسافة عند زيادة عدد الكتب؟",a:"تزداد، لأنّ السرعة أسفل المنحدر تزداد بزيادة الارتفاع."},{q:"ما المتغيّر المستقل عند مقارنة الأسطح؟",a:"نوع السطح، والمتغيّر التابع هو المسافة."}],
+  concl:"كلّما زادت قوّة الاحتكاك قلّت المسافة التي يقطعها الجسم قبل أن يتوقّف، وكلّما زاد ارتفاع المنحدر زادت سرعته ومسافته."}});
+
 })();

@@ -53,7 +53,8 @@ main{max-width:1100px;margin:0 auto;padding:18px 16px 40px}
 .subj .acts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
 .act{display:flex;flex-direction:column;gap:2px;text-decoration:none;color:var(--ink);background:var(--bg);border:1.5px solid var(--ln);border-radius:14px;padding:10px;cursor:pointer;font:inherit;text-align:right}
 .act b{font-size:15px}.act span{font-size:12px;color:var(--mut)}.act:hover{border-color:var(--c)}
-.common{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0}
+.common{display:flex;gap:8px;flex-wrap:wrap;margin:8px 0 0}
+.tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px;margin:16px 0}.tgrp{background:var(--card,#fff);border:1px solid var(--ln);border-radius:16px;padding:12px 14px}.tgrp h3{font-family:"El Messiri",serif;font-size:16px;margin:0}
 .muted{color:var(--mut)}.small{font-size:13px}
 #cls{margin-top:18px}
 footer{text-align:center;color:var(--mut);font-size:13px;margin-top:24px}
@@ -109,7 +110,13 @@ function dash(){const T=S.teacher;tb.innerHTML="";tb.append(h("button",{class:"b
     h("div",{class:"acts"},A("👥","صفّي","الفرق وتقييم الحصة والسجلّ",null,()=>openClass(s.k)),A("🧰","أدوات المعلّمة",sci?"خطط وتحليل واستراتيجيات وبنك أسئلة":"مسابقة، حلّ التدريبات، أوراق العمل",plink(s,"tools")),
       A("📖","الكتاب على السبّورة","صفحات الكتاب بفراغات للشرح",plink(s,sci?"books":"tools")),A("📈","نتائج الطالبات","متابعة الإنجاز والاختبارات",plink(s,sci?"results":"tools")),
       sci?A("🎒","حقيبة الدرس","خطة، تقويم آخر الحصة، تذكرة خروج، سلّم تقدير",plink(s,"kit")):null,A("🎓","منصّة الطالبات","كما تراها الطالبة",plink(s,"student")))));});
-  app.append(gr,h("div",{class:"common"},h("a",{class:"btn gold",href:"https://lab-booking.reemalfahad-an.workers.dev",target:"_blank",rel:"noopener"},"🔬 حجز المختبر"),h("a",{class:"btn gold",href:"../science/vlab/",target:"_blank",rel:"noopener"},"🧪 المختبر الافتراضي"),h("a",{class:"btn gold",href:"../proctor/",target:"_blank",rel:"noopener"},"📋 توزيع المراقبات"),h("a",{class:"btn gold",href:"../projects/display/",target:"_blank",rel:"noopener"},"🖥️ عرض مشاريع الطالبات"),h("a",{class:"btn gold",href:"../forms/",target:"_blank",rel:"noopener"},"📑 نماذجي الذكية"),h("a",{class:"btn gold",href:"../exam-builder/",target:"_blank",rel:"noopener"},"📝 مصمّم الامتحانات"),h("a",{class:"btn gold",href:"../imtihani/",target:"_blank",rel:"noopener"},"📝 امتحاني: تصميم الامتحانات"),h("a",{class:"btn gold",href:"../board/",target:"_blank",rel:"noopener"},"🧮 وضع السبّورة (رياضيات)"),h("a",{class:"btn gold",href:"../feel/?show=1",target:"_blank",rel:"noopener"},"😊 هل استمتعتنّ بالحصة؟"),h("a",{class:"btn g",href:"../",target:"_blank",rel:"noopener"},"📱 بوابة الطالبات")));
+  const L=(t,href,c)=>h("a",{class:"btn "+(c||"gold"),href,target:"_blank",rel:"noopener"},t);
+  const G=(t,...a)=>h("section",{class:"tgrp"},h("h3",{},t),h("div",{class:"common"},...a));
+  app.append(gr,h("div",{class:"tools"},
+    G("📝 الامتحانات والنماذج",L("📝 امتحاني: تصميم الامتحانات","../imtihani/"),L("📑 نماذجي الذكية","../forms/")),
+    G("🎯 أنشطة الحصة",L("🧮 وضع السبّورة (رياضيات)","../board/"),L("🧪 دولاب الكيمياء","../chem-quiz/"),L("😊 هل استمتعتنّ بالحصة؟","../feel/?show=1")),
+    G("🔬 المختبرات",L("🔬 حجز المختبر","https://lab-booking.reemalfahad-an.workers.dev"),L("🧪 المختبر الافتراضي","../science/vlab/")),
+    G("🏫 شؤون المدرسة",L("📋 توزيع المراقبات","../proctor/"),L("🖥️ عرض مشاريع الطالبات","../projects/display/"),L("📱 بوابة الطالبات","../","g"))));
   const cls=h("div",{id:"cls"});app.append(cls,h("footer",{},"تصميمُ المنصّة وتنفيذُها: نوال بني عطية"));
   if(location.hash==="#class")openClass();}
 function openClass(k){const box=document.getElementById("cls");

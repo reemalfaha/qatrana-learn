@@ -34,6 +34,8 @@ a.sbj:hover,a.sbj:focus-visible{transform:translateY(-3px);border-color:var(--wi
 .sbj span{font-size:14px;color:var(--muted)}
 .soon{opacity:.6}.soon em{font-style:normal;font-size:12px;font-weight:700;background:var(--gold);color:#fff;border-radius:20px;padding:1px 10px}
 .more{margin-top:18px;display:flex;justify-content:center;gap:10px;flex-wrap:wrap}
+.mg{margin-top:22px}.mg h3{font-family:'El Messiri','Cairo',serif;font-size:17px;color:var(--wine);text-align:center;margin-bottom:2px}.mg .more{margin-top:8px}
+@media (prefers-color-scheme:dark){.mg h3{color:var(--gold2)}}
 .more a{display:inline-flex;align-items:center;gap:8px;border:2px solid var(--gold);border-radius:30px;padding:8px 18px;color:var(--wine);font-weight:700;text-decoration:none;background:var(--card)}
 @media (prefers-color-scheme:dark){.more a{color:var(--gold2)}}
 .step{display:flex;flex-direction:column;gap:14px}.step[hidden]{display:none}
@@ -85,7 +87,7 @@ footer{margin-top:auto;text-align:center;color:var(--muted);font-size:13px;paddi
     <div class="crumb"><button type="button" class="back" data-to="1">تغيير الصف أو الشعبة</button><span id="c3"></span></div>
     <div class="ask"><span class="n">3</span> اختاري المبحث الذي تريدين دراسته 👇</div>
     <div class="grid" id="subjects"></div>
-    <div class="more"><a class="star shimmer" href="science/vlab/">🔬 المختبر الافتراضي الجديد</a><a class="shimmer" href="finals/">🎯 الاستعداد للامتحانات النهائية</a><a href="g11/">📐 رياضيات الأول الثانوي</a><a href="exams/">📝 الامتحانات الإلكترونية</a><a href="about/">ℹ️ عن المنصة</a><a href="projects/">📤 ارفعي مشروعكِ</a><a href="https://lab-without-limtss.netlify.app">🔬 مختبر بلا حدود</a></div>
+    <div id="more"></div>
   </section>
 </main>
 <script>
@@ -100,7 +102,15 @@ const SUBJ=[
  {k:"ar",t:"لغتي",d:"اللغة العربية",url:"https://lughati.reemalfahad-an.workers.dev",grades:["الثامن","التاسع","العاشر"]},
  {k:"math",t:"رياضيّاتي",d:"الرياضيات",url:"https://riyadiyati.reemalfahad-an.workers.dev",grades:["الثامن","التاسع","العاشر"]},
  {k:"sci",t:"العلوم",d:"أحياء · كيمياء · فيزياء · علوم الأرض",url:"science",grades:["الثامن","التاسع","العاشر"]},
+ {k:"math",t:"رياضيات الأول الثانوي",d:"الأكاديمي",url:"g11",grades:["الحادي عشر"]},
  {k:"en",t:"English",d:"اللغة الإنجليزية",url:"",grades:[]}];
+/* روابط إضافية مرتّبة في مجموعات، وتظهر فقط للصفوف المعنيّة بها */
+const MORE=[["📚 تدرّبي واستعدّي",[["🎯 الاستعداد للامتحانات النهائية","finals/",["الثامن","التاسع","العاشر"],1],["📝 الامتحانات الإلكترونية","exams/"]]],
+ ["🔬 المختبرات",[["🔬 المختبر الافتراضي","science/vlab/",null,2],["🧪 مختبر بلا حدود","https://lab-without-limtss.netlify.app"]]],
+ ["✨ المزيد",[["📤 ارفعي مشروعكِ","projects/"],["ℹ️ عن المنصة","about/"]]]];
+function drawMore(){const box=$("more");box.innerHTML="";MORE.forEach(([t,L])=>{const it=L.filter(x=>!x[2]||x[2].includes(st.g));if(!it.length)return;
+ const w=document.createElement("div");w.className="more";it.forEach(([l,h,,f])=>{const a=document.createElement("a");a.href=h;a.textContent=l;if(f)a.className=f===2?"star shimmer":"shimmer";w.append(a)});
+ const g=document.createElement("section");g.className="mg";const hh=document.createElement("h3");hh.textContent=t;g.append(hh,w);box.append(g)})}
 const $=id=>document.getElementById(id);
 let st={g:"",s:""};try{st=Object.assign(st,JSON.parse(localStorage.getItem("qatrana.learn")||"{}"))}catch(e){}
 const save=()=>{try{localStorage.setItem("qatrana.learn",JSON.stringify(st))}catch(e){}};
@@ -109,9 +119,9 @@ function btn(label,on,pressed){const b=document.createElement("button");b.type="
 function step1(){const box=$("grades");box.innerHTML="";GRADES.forEach(([g,l])=>box.append(btn(l,()=>{st.g=g;st.s="";const secs=SECTIONS(g);if(secs.length===1){st.s=secs[0];save();step3()}else{save();step2()}},st.g===g)));show(1)}
 function step2(){$("c2").textContent="الصف "+st.g;const box=$("sections");box.innerHTML="";SECTIONS(st.g).forEach(s=>box.append(btn("الشعبة "+s,()=>{st.s=s;save();step3()},st.s===s)));show(2)}
 function step3(){$("c3").textContent="الصف "+st.g+(SECTIONS(st.g).length>1?" · الشعبة "+st.s:"");const box=$("subjects");box.innerHTML="";
- SUBJ.forEach(x=>{const on=x.url&&x.grades.includes(st.g);const el=document.createElement(on?"a":"div");el.className="sbj"+(on?"":" soon");
+ SUBJ.filter(x=>!(x.k==="math"&&!x.grades.includes(st.g)&&SUBJ.some(y=>y!==x&&y.k==="math"&&y.grades.includes(st.g)))&&!(x.url==="g11"&&!x.grades.includes(st.g))).forEach(x=>{const on=x.url&&x.grades.includes(st.g);const el=document.createElement(on?"a":"div");el.className="sbj"+(on?"":" soon");
   if(on)el.href=x.url+"/?g="+encodeURIComponent(st.g)+"&s="+encodeURIComponent(st.s);else el.setAttribute("aria-disabled","true");
-  el.innerHTML='<div class="ic"><svg viewBox="0 0 24 24">'+IC[x.k]+'</svg></div><b>'+x.t+'</b><span>'+x.d+'</span>'+(on?'':'<em>قريبًا</em>');box.append(el)});show(3)}
+  el.innerHTML='<div class="ic"><svg viewBox="0 0 24 24">'+IC[x.k]+'</svg></div><b>'+x.t+'</b><span>'+x.d+'</span>'+(on?'':'<em>قريبًا</em>');box.append(el)});drawMore();show(3)}
 document.querySelectorAll(".back").forEach(b=>b.onclick=()=>step1());
 let GD=null;try{GD=localStorage.getItem("qatrana.gender")}catch(e){}
 function step0(){const box=$("gsel");box.innerHTML="";[["f","👧 أنا طالبة"],["m","👦 أنا طالب"]].forEach(([v,l])=>box.append(btn(l,()=>{QG.set(v)},GD===v)));show(0)}

@@ -43,9 +43,14 @@ function touchStreak(){const t=todayStr();if(S.streak.last===t)return;const y=ne
   const ys=y.getFullYear()+"-"+(y.getMonth()+1)+"-"+y.getDate();S.streak.n=S.streak.last===ys?S.streak.n+1:1;S.streak.last=t;save();}
 function addPts(n,why){S.pts+=n;save();refreshTop();if(why)toast("+"+n+" ★ "+why);checkBadges();}
 
-/* ---------- الإرسال للمعلمة (Google Sheet) ---------- */
-function submit(rec){if(window.QL)QL.report({title:rec.activityTitle||rec.activity,subject:rec.unit,right:rec.score,total:rec.total});if(!S.name)return;S.queue.push(Object.assign({name:S.name,section:S.section,grade:CONFIG.SUBJ+" "+S.grade,at:new Date().toISOString()},rec));save();flush();}
-async function flush(){if(!CONFIG.SCRIPT_URL||!S.queue.length||!navigator.onLine)return;const batch=S.queue.slice(0,20);
+/* ---------- الإرسال للمعلمة ----------
+   كل طالب مربوط برمز: نتيجته تصل إلى معلّمه في مدرسته عبر حسابات المنصّة (ql).
+   جدول Google خاص بمدرسة القطرانة فقط: لا يصله اسم أو نتيجة أي طالب من مدرسة أخرى. */
+const QSCH="مدرسة القطرانة الثانوية للبنات";
+function isQ(n){return /القطرانة الثانوية للبنات/.test(String(n||""))}
+function toSheet(){const lk=window.QL&&QL.info();if(lk)return isQ(lk.school);return (S.sch||"q")==="q"}
+function submit(rec){if(window.QL)QL.report({title:rec.activityTitle||rec.activity,subject:rec.unit,right:rec.score,total:rec.total});if(!S.name||!toSheet())return;S.queue.push(Object.assign({name:S.name,section:S.section,grade:CONFIG.SUBJ+" "+S.grade,at:new Date().toISOString()},rec));save();flush();}
+async function flush(){if(!toSheet()){S.queue=[];save();return}if(!CONFIG.SCRIPT_URL||!S.queue.length||!navigator.onLine)return;const batch=S.queue.slice(0,20);
   try{await fetch(CONFIG.SCRIPT_URL,{method:"POST",mode:"no-cors",headers:{"Content-Type":"text/plain;charset=utf-8"},body:JSON.stringify({rows:batch})});S.queue=S.queue.slice(batch.length);save();}catch(e){}}
 addEventListener("online",flush);
 

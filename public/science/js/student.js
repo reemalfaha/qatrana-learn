@@ -2,17 +2,20 @@
 
 /* ---------- الترحيب ---------- */
 function welcome(V){
-  let g=S.grade||"التاسع",sec=S.section||"";
+  let g=S.grade||"التاسع",sec=S.section||"";const lk=window.QL&&QL.info();let sch=lk?(isQ(lk.school)?"q":"o"):(S.sch||"");
   const nm=el("input",{class:"inp",id:"stName",placeholder:"اسمكِ الثلاثي",autocomplete:"name",value:S.name||""});
   const gbox=el("div",{class:"chips",role:"group","aria-label":"الصف"}),sbox=el("div",{class:"chips",role:"group","aria-label":"الشعبة"});
   const err=el("p",{class:"muted","aria-live":"polite"});
   const draw=()=>{gbox.innerHTML="";["الثامن","التاسع","العاشر"].forEach(x=>gbox.append(el("button",{class:"chip","aria-pressed":String(x===g),onclick:()=>{g=x;if(!CONFIG.SECTIONS(g).includes(sec))sec="";draw();}},"الصف "+x)));
-    sbox.innerHTML="";CONFIG.SECTIONS(g).forEach(x=>sbox.append(el("button",{class:"chip","aria-pressed":String(x===sec),onclick:()=>{sec=x;draw();}},"الشعبة "+x)));};draw();
+    sbox.innerHTML="";CONFIG.SECTIONS(g).forEach(x=>sbox.append(el("button",{class:"chip","aria-pressed":String(x===sec),onclick:()=>{sec=x;draw();}},"الشعبة "+x)));
+    schbox.innerHTML="";if(lk){schbox.append(el("span",{class:"chip","aria-pressed":"true"},"🔗 "+lk.school));}else[["q",QSCH],["o","مدرسة أخرى"]].forEach(([k,t])=>schbox.append(el("button",{class:"chip","aria-pressed":String(k===sch),onclick:()=>{sch=k;draw();}},t)));
+    schnote.textContent=!lk&&sch==="o"?"💡 لتصل نتائجكِ إلى معلّمتكِ، اطلبي منها «رمز الطالب» وأدخليه في الصفحة الرئيسية للمنصّة (🔑 عندي رمز من معلّمي).":"";};
+  const schbox=el("div",{class:"chips",role:"group","aria-label":"المدرسة"}),schnote=el("p",{class:"muted small"});draw();
   V.append(el("div",{class:"hero"},el("div",{class:"orb"}),el("h1",{},"أهلًا بكِ في منصّة العلوم 🔬"),el("p",{},"أحياء · كيمياء · فيزياء · علوم الأرض — دروس تفاعلية ومختبرات ثلاثية الأبعاد")),
-    el("div",{class:"card",style:{marginTop:"16px",display:"grid",gap:"12px"}},el("label",{for:"stName"},el("b",{},"اسمكِ")),nm,el("b",{},"صفّكِ"),gbox,el("b",{},"شعبتكِ"),sbox,err,
+    el("div",{class:"card",style:{marginTop:"16px",display:"grid",gap:"12px"}},el("label",{for:"stName"},el("b",{},"اسمكِ")),nm,el("b",{},"صفّكِ"),gbox,el("b",{},"شعبتكِ"),sbox,el("b",{},"مدرستكِ"),schbox,schnote,err,
       el("button",{class:"btn",onclick:()=>{const v=nm.value.trim().replace(/\s+/g," ");if(v.split(" ").length<2){err.textContent="اكتبي اسمكِ واسم الأب على الأقل.";return;}
-        if(!sec){err.textContent="اختاري شعبتكِ.";return;}S.name=v;S.grade=g;S.section=sec;save();touchStreak();go("#/");}},"ابدئي رحلتكِ العلمية")),
-    el("p",{class:"muted small center"},"يُحفظ تقدّمكِ على هذا الجهاز، وتصل نتائج اختباراتكِ إلى معلّمتكِ."),credit());
+        if(!sec){err.textContent="اختاري شعبتكِ.";return;}if(!sch){err.textContent="اختاري مدرستكِ.";return;}S.name=v;S.grade=g;S.section=sec;S.sch=sch;save();touchStreak();go("#/");}},"ابدئي رحلتكِ العلمية")),
+    el("p",{class:"muted small center"},"يُحفظ تقدّمكِ على هذا الجهاز، وتصل نتائج اختباراتكِ إلى معلّمتكِ في مدرستكِ فقط."),credit());
 }
 
 /* ---------- الرئيسية ---------- */

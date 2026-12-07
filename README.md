@@ -13,3 +13,9 @@
 ## مشاريع الطالبات (`public/projects/`)
 نسخة مبنية من مستودع `student-projects` (الخلفية على Convex كما هي). لإعادة البناء:
 `SP_BASE=/projects/ npx vite build --outDir <مؤقت>` ثم نسخ `assets` و`index.html` و`favicon.svg` و`manifest.json` إلى `public/projects/`، ونسخ `index.html` إلى `public/projects/display/` (صفحة الشاشة).
+
+## طريقة التحديث الآمنة
+- أي تعديل يُرفع أولًا إلى الفرع `staging` ويُجرَّب، ثم يُدمج في `main` (الفرع المنشور للمدارس) بعد موافقة نوال.
+- لا تحديثات للفرع `main` في أسبوع الامتحانات.
+- نسخة المعاينة تستخدم قاعدة البيانات نفسها (`sawsana`)، فلا تُجرَّب عليها تغييرات تحذف بيانات.
+- النسخ الاحتياطي: ميزة Time Travel في Cloudflare D1 (استرجاع القاعدة إلى لحظة سابقة ضمن مدة الاحتفاظ).

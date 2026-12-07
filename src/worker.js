@@ -19,7 +19,9 @@ async function schema(db){if(ready)return;
   db.prepare("CREATE TABLE IF NOT EXISTS ql_attempts(id INTEGER PRIMARY KEY AUTOINCREMENT,student_id INTEGER,ts INTEGER,title TEXT,subject TEXT,right INTEGER,total INTEGER)"),
   db.prepare("CREATE INDEX IF NOT EXISTS ix_qlt ON ql_teachers(school_id)"),
   db.prepare("CREATE INDEX IF NOT EXISTS ix_qls ON ql_students(teacher_id)"),
-  db.prepare("CREATE INDEX IF NOT EXISTS ix_qla ON ql_attempts(student_id,ts)")]);
+  db.prepare("CREATE INDEX IF NOT EXISTS ix_qla ON ql_attempts(student_id,ts)"),
+  db.prepare("CREATE TABLE IF NOT EXISTS ql_fail(k TEXT,ts INTEGER)"),
+  db.prepare("CREATE INDEX IF NOT EXISTS ix_qlf ON ql_fail(k,ts)")]);
  let r=await db.prepare("SELECT v FROM ql_meta WHERE k='secret'").first();
  if(!r){const v=b64(crypto.getRandomValues(new Uint8Array(32)));await db.prepare("INSERT OR IGNORE INTO ql_meta(k,v) VALUES('secret',?)").bind(v).run();r=await db.prepare("SELECT v FROM ql_meta WHERE k='secret'").first()}
  SECRET=r.v;ready=true}
@@ -32,6 +34,10 @@ const eq=(a,b)=>{if(a.length!==b.length)return false;let d=0;for(let i=0;i<a.len
 const ALPHA="ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
 const scode=()=>[...crypto.getRandomValues(new Uint8Array(6))].map(x=>ALPHA[x%ALPHA.length]).join("");
 const stcode=()=>{const r=crypto.getRandomValues(new Uint32Array(1))[0];return String(10000000+r%90000000)};
+// حماية الدخول من التخمين: 8 محاولات خاطئة للحساب أو 30 من نفس الجهاز خلال ربع ساعة
+const WIN=15*60e3;
+async function tooMany(db,keys){const t=Date.now()-WIN;for(const [k,max] of keys){const r=await db.prepare("SELECT COUNT(*) n FROM ql_fail WHERE k=? AND ts>?").bind(k,t).first();if(r.n>=max)return true}return false}
+async function failed(db,keys){const now=Date.now();await db.batch([...keys.map(([k])=>db.prepare("INSERT INTO ql_fail(k,ts) VALUES(?,?)").bind(k,now)),db.prepare("DELETE FROM ql_fail WHERE ts<?").bind(now-864e5)])}
 const SUBJ=["ar","en","math","sci","soc","isl","voc","other"];
 async function teacherOut(db,id){const t=await db.prepare("SELECT t.id,t.username,t.name,t.subject,t.is_admin,s.name school,s.dir,s.code,s.id sid FROM ql_teachers t JOIN ql_schools s ON s.id=t.school_id WHERE t.id=?").bind(id).first();
  if(!t)return null;return{username:t.username,name:t.name,subject:t.subject,admin:!!t.is_admin,school:t.school,dir:t.dir,schoolCode:t.code}}
@@ -60,8 +66,12 @@ export default{async fetch(req,env){
   const s=await db.prepare("SELECT id FROM ql_schools WHERE code=?").bind(clip(body.code,10).trim().toUpperCase()).first();if(!s)return err("رمز المدرسة غير صحيح",404);
   const t=await newTeacher(db,s.id,body,false);if(t.e)return err(t.e,t.st||400);return json({token:await mint(t.id),me:await teacherOut(db,t.id)})}
  if(p==="/api/teacher/login"&&m==="POST"){
-  const r=await db.prepare("SELECT id,salt,hash FROM ql_teachers WHERE username=?").bind(clip(body.username,40).trim().toLowerCase()).first();
-  if(!r||!eq(await pw(String(body.password||""),r.salt),r.hash))return err("اسم المستخدم أو كلمة السر غير صحيحة",401);
+  const un=clip(body.username,40).trim().toLowerCase(),ip=req.headers.get("cf-connecting-ip")||"?";
+  const lk=[["u:"+un,8],["ip:"+ip,30]];
+  if(await tooMany(db,lk))return err("محاولات خاطئة كثيرة. جرّبي بعد ربع ساعة",429);
+  const r=await db.prepare("SELECT id,salt,hash FROM ql_teachers WHERE username=?").bind(un).first();
+  if(!r||!eq(await pw(String(body.password||""),r.salt),r.hash)){await failed(db,lk);return err("اسم المستخدم أو كلمة السر غير صحيحة",401)}
+  await db.prepare("DELETE FROM ql_fail WHERE k=?").bind("u:"+un).run();
   return json({token:await mint(r.id),me:await teacherOut(db,r.id)})}
  // ---- رمز الطالب (عام): يتحقّق من الرمز دون كشف الاسم
  if(p==="/api/student"&&m==="GET"){const c=clip(u.searchParams.get("code"),12).trim();

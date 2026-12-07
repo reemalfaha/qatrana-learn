@@ -106,7 +106,7 @@ const SUBJ=[
  {k:"en",t:"English",d:"اللغة الإنجليزية",url:"",grades:[]}];
 /* روابط إضافية مرتّبة في مجموعات، وتظهر فقط للصفوف المعنيّة بها */
 const MORE=[["📚 تدرّبي واستعدّي",[["🎯 الاستعداد للامتحانات النهائية","finals/",["الثامن","التاسع","العاشر"],1],["📝 الامتحانات الإلكترونية","exams/"]]],
- ["🔬 المختبرات",[["🔬 المختبر الافتراضي","science/vlab/",null,2],["🧪 مختبر بلا حدود","https://lab-without-limtss.netlify.app"]]],
+ ["🔬 المختبرات",[["🔬 المختبر الافتراضي","science/vlab/",null,2],["🔭 مختبر بلا حدود","science/vlab/#bila"]]],
  ["✨ المزيد",[["📤 ارفعي مشروعكِ","projects/"],["ℹ️ عن المنصة","about/"]]]];
 function drawMore(){const box=$("more");box.innerHTML="";MORE.forEach(([t,L])=>{const it=L.filter(x=>!x[2]||x[2].includes(st.g));if(!it.length)return;
  const w=document.createElement("div");w.className="more";it.forEach(([l,h,,f])=>{const a=document.createElement("a");a.href=h;a.textContent=l;if(f)a.className=f===2?"star shimmer":"shimmer";w.append(a)});

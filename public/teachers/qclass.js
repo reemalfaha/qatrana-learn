@@ -9,10 +9,10 @@ function clearSes(){try{sessionStorage.removeItem(SS);localStorage.removeItem(DE
 const CR=[["p","🙋","مشاركة",1],["a","✅","إجابة صحيحة",1],["t","🤝","عمل الفريق",1],["h","📘","الواجب",1],["b","⭐","انضباط",1],["w","⚠️","تنبيه",-1]];
 const TEAMN=["ابن سينا","الخوارزمي","جابر بن حيّان","ابن الهيثم","البيروني","ماري كوري","الرازي","ابن النفيس"];
 const TCOL=["#7A1F2E","#1d7f8c","#B8902A","#2f8f5b","#2563c9","#c2297a","#7a4fb5","#c98408"];
-const GORD=["السابع","الثامن","التاسع","العاشر","الحادي عشر"];
+const GORD=["الرابع","الخامس","السادس","السابع","الثامن","التاسع","العاشر","الحادي عشر","الثاني عشر"];
 let OPT=null,ROOT=null,R=null,TEA=null,view={v:"home"},minus=false,sel=null;
-let C;function load(){C=Object.assign({teams:{},evals:{},extra:{},removed:{},queue:[]},(()=>{try{return JSON.parse(localStorage.getItem(LS))||{};}catch(e){return {};}})());}
-const save=()=>{try{localStorage.setItem(LS,JSON.stringify(C));}catch(e){}};
+let C;const LSK=()=>(OPT&&OPT.lsKey)||LS;function load(){C=Object.assign({teams:{},evals:{},extra:{},removed:{},queue:[]},(()=>{try{return JSON.parse(localStorage.getItem(LSK()))||{};}catch(e){return {};}})());}
+const save=()=>{try{localStorage.setItem(LSK(),JSON.stringify(C));}catch(e){}};
 function h(t,a={},...k){const e=document.createElement(t);for(const[x,y]of Object.entries(a)){if(y==null||y===false)continue;if(x==="class")e.className=y;else if(x==="style"&&typeof y==="object")Object.entries(y).forEach(([p,v])=>p.startsWith("--")?e.style.setProperty(p,v):e.style[p]=v);else if(x.startsWith("on"))e.addEventListener(x.slice(2),y);else e.setAttribute(x,y===true?"":y);}for(const c of k.flat())if(c!=null&&c!==false)e.append(c.nodeType?c:document.createTextNode(c));return e;}
 function toast(m){let t=document.querySelector(".qc-toast");if(!t){t=h("div",{class:"qc-toast",role:"status"});document.body.append(t);}t.textContent=m;t.classList.add("on");clearTimeout(t._t);t._t=setTimeout(()=>t.classList.remove("on"),2200);}
 const shuffle=a=>{a=a.slice();for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]];}return a;};
@@ -55,7 +55,7 @@ function home(){const S=mySubj();if((OPT.only||OPT.wheel)&&!OPT._auto&&S.length=
   S.forEach(s=>{const gr=h("div",{class:"qc-grid"});classesFor(s.k).forEach(ck=>{const [g,sc]=ck.split("|"),ev=Object.keys(C.evals[s.k+"#"+ck]||{}).length;
       gr.append(h("button",{class:"qc-card qc-cls",style:{"--c":s.color||"#7A1F2E"},onclick:()=>go({v:"class",s:s.k,c:ck,t:"eval"})},h("b",{},"الصف "+g+" · الشعبة "+sc),h("small",{},names(ck).length+" طالبة · "+ev+" حصة مقيّمة")));});
     ROOT.append(h("h3",{class:"qc-h"},s.name),gr);});
-  ROOT.append(h("p",{class:"qc-mut qc-small"},"🔒 التقييمات تُحفظ على هذا الجهاز، ويمكنكِ إرسالها إلى جدول النتائج من صفحة الحصة."));}
+  ROOT.append(h("p",{class:"qc-mut qc-small"},OPT.scriptUrl?"🔒 التقييمات تُحفظ على هذا الجهاز، ويمكنكِ إرسالها إلى جدول النتائج من صفحة الحصة.":"🔒 التقييمات تُحفظ على هذا الجهاز، ويمكنكِ طباعة السجلّ أو تنزيله من تبويب «السجلّ»."));}
 const TABS=[["eval","✅ تقييم الحصة"],["teams","👥 الفرق"],["log","📊 السجلّ"],["list","📋 الأسماء"]];
 function klass(){const [g,sc]=view.c.split("|"),s=subjBy(view.s);
   ROOT.append(h("div",{class:"qc-head",style:{"--c":s.color||"#7A1F2E"}},h("small",{},s.name),h("h2",{},"الصف "+g+" · الشعبة "+sc),h("small",{},names(view.c).length+" طالبة")));
@@ -84,7 +84,7 @@ function tEval(P,g,sc,s){const ls=(s.lessons&&s.lessons(g))||[];const pk="qclass
     row.append(b,h("span",{class:"qc-pts"},r.abs?"غائبة":String(score(r))));list.append(row);});
   const pres=names(view.c).filter(n=>!se.st[n].abs),tot=pres.reduce((a,n)=>a+score(se.st[n]),0);
   P.append(h("div",{class:"qc-card qc-row",style:{justifyContent:"space-between",marginTop:"12px"}},h("div",{},h("b",{},"الحاضرات: "+pres.length+" من "+names(view.c).length),h("div",{class:"qc-small qc-mut"},"مجموع نقاط الحصة: "+tot+(se.sent?" · أُرسلت إلى جدول النتائج ✓":""))),
-    h("div",{class:"qc-row"},h("button",{class:"qc-btn",onclick:()=>send(se,g,sc,s)},"☁️ حفظ في جدول النتائج"),h("button",{class:"qc-btn g",onclick:()=>{if(confirm("تصفير تقييم هذه الحصة؟")){delete C.evals[K()][se.date+"|"+se.lesson];save();draw();}}},"🗑️ تصفير"))));}
+    h("div",{class:"qc-row"},OPT.scriptUrl?h("button",{class:"qc-btn",onclick:()=>send(se,g,sc,s)},"☁️ حفظ في جدول النتائج"):null,h("button",{class:"qc-btn g",onclick:()=>{if(confirm("تصفير تقييم هذه الحصة؟")){delete C.evals[K()][se.date+"|"+se.lesson];save();draw();}}},"🗑️ تصفير"))));}
 function send(se,g,sc,s){if(!OPT.scriptUrl){toast("لم يُربط جدول النتائج بعد");return;}if(se.sent&&!confirm("أُرسل تقييم هذه الحصة سابقًا. إرساله مرّة أخرى؟"))return;
   Object.entries(se.st).forEach(([n,r])=>{const sco=score(r);C.queue.push({name:n,section:sc,grade:s.name+" "+g,at:new Date(se.date+"T10:00:00").toISOString(),unit:s.name,activity:"تقييم صفّي",activityTitle:(se.title||"")+" · "+se.date+" · "+TEA.label,score:Math.max(0,sco),total:Math.max(10,sco),passed:false,skills:Object.assign({},r.c,r.abs?{غياب:1}:{},r.note?{ملاحظة:r.note}:{})});});
   se.sent=new Date().toISOString();save();flush().then(ok=>{toast(ok?"تم الإرسال إلى جدول النتائج ✓":"سيُرسل تلقائيًّا عند توفّر الإنترنت");draw();});}
@@ -225,8 +225,9 @@ function style(){if(document.getElementById("qc-css"))return;const s=document.cr
 /* ---------- التركيب ---------- */
 async function mount(el,opt){OPT=opt;ROOT=el;load();style();if(opt.only)view={v:"home"};document.body.classList.remove("qc-bigteams");
   ROOT.innerHTML='<div class="qc-card" style="text-align:center">⏳ جارٍ التحميل…</div>';
+  if(opt.data){R=opt.data;TEA=opt.data.teacher;}else{
   try{await file();}catch(e){ROOT.innerHTML='<div class="qc-card" style="text-align:center">تعذّر التحميل. تأكّدي من الاتصال بالإنترنت.</div>';return;}
-  if(!TEA){try{const s=loadSes();if(s)await unlock(s[0],s[1]);}catch(e){}}
+  if(!TEA){try{const s=loadSes();if(s)await unlock(s[0],s[1]);}catch(e){}}}
   if(view.v==="class"&&!(TEA&&mySubj().find(x=>x.k===view.s)))view={v:"home"};draw();flush();}
 addEventListener("online",()=>{if(C)flush();});
 /* واجهة للبوابة الموحّدة */

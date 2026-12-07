@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>سجّل مدرستك · منصّة القطرانة</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Noto+Naskh+Arabic:wght@400;600;700&family=El+Messiri:wght@600;700&display=swap" rel="stylesheet">
-<style>
+<style>.qc-head h2,.qc-head small{color:#fff!important}
 :root{--w:#7A1F2E;--w2:#5C1622;--g:#B8902A;--g2:#F3DFA8;--bg:#FBF7F3;--card:#fff;--ink:#2B1218;--mut:#76606A;--ln:#ead9cf;--soft:#f6ece6;--ok:#1f8f5b;--f:"Noto Naskh Arabic",system-ui,Tahoma,sans-serif;--fd:"El Messiri","Noto Naskh Arabic",serif}
 @media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#160e11;--card:#22171b;--ink:#f6e9ec;--mut:#c4abb3;--ln:#3b2a30;--soft:#2b1d22;color-scheme:dark}}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 var(--f)}
@@ -33,6 +33,7 @@ footer{text-align:center;color:var(--mut);font-size:13px;padding:10px 16px 24px}
 <header><h1>🏫 سجّل مدرستك</h1><p>منصّة القطرانة للتعلّم الرقمي · مجانية لكل المدارس</p></header>
 <main id="app"></main>
 <footer>منصّة مدرسة القطرانة الثانوية للبنات للتعلّم الرقمي<br>تصميمُ المنصّة وتنفيذُها: نوال بني عطية</footer>
+<script src="../teachers/qclass.js"></script>
 <script>
 const $=s=>document.querySelector(s);const app=$("#app");
 const E=(t,a={},...k)=>{const e=document.createElement(t);for(const x in a){if(x==="class")e.className=a[x];else if(x.startsWith("on"))e.addEventListener(x.slice(2),a[x]);else e.setAttribute(x,a[x])}k.flat().forEach(c=>c!=null&&e.append(c.nodeType?c:document.createTextNode(c)));return e};
@@ -85,8 +86,17 @@ function render(){app.replaceChildren();
  app.append(E("div",{class:"card top"},E("div",{},E("h2",{style:"margin:0"},"🏫 "+ME.school),E("div",{class:"hint"},(ME.name||ME.username)+" · "+(SUBJ[ME.subject]||"")+(ME.admin?" · مسؤول/ة المنصّة":""))),
   E("button",{class:"btn alt noprint",onclick:()=>logout()},"خروج")));
  if(ME.admin&&ME.schoolCode)app.append(E("div",{class:"card noprint"},E("b",{},"رمز مدرستك لانضمام المعلّمين: "),E("span",{class:"code"},ME.schoolCode),E("p",{class:"hint"},"شاركه مع معلّمي مدرستك فقط (لا تنشره في مجموعات عامّة). ينضمّون من تبويب «انضمام معلّم/ة».")));
- const tb=E("div",{class:"tabs noprint"});[["students","👥 طلبتي"],["add","➕ إضافة طلبة"],["cards","🖨 بطاقات الرموز"],["guide","📘 دليل الطلبة"]].concat(ME.admin?[["teachers","👩‍🏫 معلّمو المدرسة"]]:[]).forEach(([k,l])=>tb.append(E("button",{class:k===VIEW?"on":"",onclick:()=>{VIEW=k;render()}},l)));app.append(tb);
- ({students:vStudents,add:vAdd,cards:vCards,guide:vGuide,teachers:vTeachers})[VIEW]()}
+ const tb=E("div",{class:"tabs noprint"});[["students","👥 طلبتي"],["class","✅ صفّي: الفرق وتقييم الحصة"],["add","➕ إضافة طلبة"],["cards","🖨 بطاقات الرموز"],["guide","📘 دليل الطلبة"]].concat(ME.admin?[["teachers","👩‍🏫 معلّمو المدرسة"]]:[]).forEach(([k,l])=>tb.append(E("button",{class:k===VIEW?"on":"",onclick:()=>{VIEW=k;render()}},l)));app.append(tb);
+ ({students:vStudents,class:vClass,add:vAdd,cards:vCards,guide:vGuide,teachers:vTeachers})[VIEW]()}
+/* «صفّي» بأسماء طلبة المعلّم نفسها: الفرق، الدولاب، تقييم الحصة، السجلّ — تُحفظ التقييمات على جهاز المعلّم */
+function vClass(){const box=E("div");app.append(box);
+ if(!STU.length){box.append(E("div",{class:"card"},E("h2",{},"أضف طلبتك أولًا"),E("p",{},"تعمل أداة «صفّي» على أسماء طلبتك أنفسهم، فابدأ من تبويب «➕ إضافة طلبة».")));return}
+ const classes={};STU.forEach(s=>{const k=s.grade+"|"+(s.sec||"أ");(classes[k]=classes[k]||[]).push(s.name)});
+ const grades=[...new Set(STU.map(s=>s.grade))];const k=ME.subject||"other";
+ QClass.mount(box,{school:ME.school,lsKey:"qclass.ql."+ME.username,
+  data:{classes,teacher:{id:"ql",label:ME.name||ME.username,subj:["*"]}},
+  subjects:[{k,name:SUBJ[k]||"مبحثي",grades,color:"#7A1F2E",lessons:()=>[]}],
+  onLogout:()=>{VIEW="students";render()}})}
 function filters(){const groups=[...new Set(STU.map(s=>s.grade+"|"+s.sec))];const box=E("div",{class:"chips noprint"});
  [["",""]].concat(groups.map(g=>g.split("|"))).forEach(([g,s])=>box.append(E("button",{class:"chip"+(FG===g&&FS===s?" on":""),onclick:()=>{FG=g;FS=s;render()}},g?("الصف "+g+(s?" · "+s:"")):"الكل")));return box}
 const shown=()=>STU.filter(s=>!FG||(s.grade===FG&&s.sec===FS));

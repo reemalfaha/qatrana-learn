@@ -120,7 +120,7 @@ function step1(){const box=$("grades");box.innerHTML="";GRADES.forEach(([g,l])=>
 function step2(){$("c2").textContent="الصف "+st.g;const box=$("sections");box.innerHTML="";SECTIONS(st.g).forEach(s=>box.append(btn("الشعبة "+s,()=>{st.s=s;save();step3()},st.s===s)));show(2)}
 function step3(){$("c3").textContent="الصف "+st.g+(SECTIONS(st.g).length>1?" · الشعبة "+st.s:"");const box=$("subjects");box.innerHTML="";
  SUBJ.filter(x=>!(x.k==="math"&&!x.grades.includes(st.g)&&SUBJ.some(y=>y!==x&&y.k==="math"&&y.grades.includes(st.g)))&&!(x.url==="g11"&&!x.grades.includes(st.g))).forEach(x=>{const on=x.url&&x.grades.includes(st.g);const el=document.createElement(on?"a":"div");el.className="sbj"+(on?"":" soon");
-  if(on)el.href=x.url+"/?g="+encodeURIComponent(st.g)+"&s="+encodeURIComponent(st.s);else el.setAttribute("aria-disabled","true");
+  if(on){const lk=window.QL&&QL.info();el.href=x.url+"/?g="+encodeURIComponent(st.g)+"&s="+encodeURIComponent(st.s)+(/^https:/.test(x.url)?(lk?"&qc="+lk.code+"&qs="+encodeURIComponent(lk.school):"&qc=0"):"");}else el.setAttribute("aria-disabled","true");
   el.innerHTML='<div class="ic"><svg viewBox="0 0 24 24">'+IC[x.k]+'</svg></div><b>'+x.t+'</b><span>'+x.d+'</span>'+(on?'':'<em>قريبًا</em>');box.append(el)});drawMore();show(3)}
 document.querySelectorAll(".back").forEach(b=>b.onclick=()=>step1());
 let GD=null;try{GD=localStorage.getItem("qatrana.gender")}catch(e){}

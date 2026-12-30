@@ -28,6 +28,7 @@ self.addEventListener("fetch", e => {
   if (u.origin !== location.origin && !fonts) return;
   if (u.pathname.startsWith("/api/")) return;
   if (req.headers.get("range")) return; // الفيديو والصوت
+  if (u.pathname.startsWith("/science/book/") && u.pathname.endsWith(".webp")) return; // صفحات الكتب كثيرة: لا نحفظها حتى لا تمتلئ ذاكرة الهاتف
 
   // الخطوط والأيقونات: من المحفوظ أولًا (لا تتغيّر)
   if (fonts || u.pathname.startsWith("/icons/")) {

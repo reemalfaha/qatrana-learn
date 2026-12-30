@@ -55,15 +55,16 @@ addEventListener("hashchange",()=>{if(!location.hash.startsWith("#/book/")&&!loc
 function navBtn(t,d){return el("button",{class:"btn ghost sm",onclick:()=>go2(d)},t);}
 function go2(d){setPage(page+d);}
 function setPage(p){p=Math.max(EMB?EMB.lo:1,Math.min(EMB?EMB.hi:B.n,p));if(p===page&&pageEl.childElementCount)return;page=p;if(!EMB)history.replaceState(null,"","#/book/"+K+"/"+page);draw();if(!EMB)scrollTo({top:0});else pageEl.scrollIntoView({block:"start"});}
-function lessonAt(p){/* أي درس تقع فيه الصفحة */let cur=null;SUB.units.forEach(u=>u.lessons.forEach(l=>{const st=pdfPage(KIND,firstNum(l.pages));if(KIND.kind==="s"&&p>=st)cur=l;}));return cur;}
-function expsOn(p){const out=[];SUB.units.forEach(u=>u.lessons.forEach(l=>l.exps.forEach((x,i)=>{const r=expRef(x);if(!r||r.kind!==KIND.kind)return;const b=findBook(SUB,r.kind,r.p);if(b!==KIND)return;const st=pdfPage(b,r.p);if(p>=st&&p<=st+2)out.push({l,x,i});})));return out;}
+const bkSem=b=>b.sem||(/2$/.test(b.kind)?2:1);const UNITS=()=>SUB.units.filter(u=>(u.sem||1)===bkSem(KIND));
+function lessonAt(p){/* أي درس تقع فيه الصفحة */let cur=null;UNITS().forEach(u=>u.lessons.forEach(l=>{const st=pdfPage(KIND,firstNum(l.pages));if(KIND.kind[0]==="s"&&p>=st)cur=l;}));return cur;}
+function expsOn(p){const out=[];UNITS().forEach(u=>u.lessons.forEach(l=>l.exps.forEach((x,i)=>{const r=expRef(x);if(!r||r.kind!==KIND.kind[0])return;const b=findBook(SUB,r.kind,r.p,u.sem);if(b!==KIND)return;const st=pdfPage(b,r.p);if(p>=st&&p<=st+2)out.push({l,x,i});})));return out;}
 function toolbar(){
   const sel=el("select",{class:"bk-sel nav","aria-label":"انتقلي إلى",onchange:e=>setPage(+e.target.value)});
   sel.append(el("option",{value:1},"الغلاف والمقدّمة"));
-  SUB.units.forEach(u=>{const og=el("optgroup",{label:"الوحدة "+u.n+": "+u.title});
-    if(KIND.kind==="s"){if(u.pages)og.append(el("option",{value:pdfPage(KIND,firstNum(u.pages))},"مدخل الوحدة (ص "+firstNum(u.pages)+")"));
+  UNITS().forEach(u=>{const og=el("optgroup",{label:"الوحدة "+u.n+": "+u.title});
+    if(KIND.kind[0]==="s"){if(u.pages)og.append(el("option",{value:pdfPage(KIND,firstNum(u.pages))},"مدخل الوحدة (ص "+firstNum(u.pages)+")"));
       u.lessons.forEach((l,j)=>og.append(el("option",{value:pdfPage(KIND,firstNum(l.pages))},"الدرس "+(j+1)+": "+l.title+" (ص "+firstNum(l.pages)+")")));}
-    else u.lessons.forEach(l=>l.exps.forEach(x=>{const r=expRef(x);if(r&&r.kind==="a"){const bb=findBook(SUB,"a",r.p);if(bb===KIND)og.append(el("option",{value:pdfPage(KIND,r.p)},x.kind+": "+x.t+" (ص "+r.p+")"));}}));
+    else u.lessons.forEach(l=>l.exps.forEach(x=>{const r=expRef(x);if(r&&r.kind==="a"){const bb=findBook(SUB,"a",r.p,u.sem);if(bb===KIND)og.append(el("option",{value:pdfPage(KIND,r.p)},x.kind+": "+x.t+" (ص "+r.p+")"));}}));
     if(og.children.length)sel.append(og);});
   const num=el("input",{type:"number",min:1,max:B.n,class:"bk-num","aria-label":"رقم الصفحة",onchange:e=>setPage(+e.target.value||1)});
   const T=(id,ic,t)=>el("button",{class:"bk-tool","data-t":id,title:t,"aria-label":t,onclick:()=>setTool(id)},el("span",{},ic),el("small",{},t));

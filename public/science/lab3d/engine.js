@@ -75,7 +75,7 @@ function stage(host,cfg){const TEST=/[?&]test/.test(location.search);const R=new
   wood.tex.wrapS=wood.tex.wrapT=T.RepeatWrapping;wood.tex.repeat.set(3,1.5);if(cfg.wood!==false){top.material=new T.MeshStandardMaterial({map:wood.tex,roughness:.5,metalness:.05});}
   const root=new T.Group();sc.add(root);
   const st={yaw:cfg.yaw||0,pitch:cfg.pitch||.42,dist:cfg.dist||9,tx:0,ty:cfg.ty||.8,tz:0,auto:false,ticks:[],anims:[],picks:[],hover:null,t:0};
-  const size=()=>{const w=host.clientWidth||800,hh=host.clientHeight||480;R.setSize(w,hh,false);R.domElement.style.width=w+"px";R.domElement.style.height=hh+"px";cam.aspect=w/hh;cam.updateProjectionMatrix();};size();new ResizeObserver(size).observe(host);
+  const size=()=>{const w=host.clientWidth||800,hh=host.clientHeight||480;R.setSize(w,hh,false);R.domElement.style.width=w+"px";R.domElement.style.height=hh+"px";cam.aspect=w/hh;if(cam._f0==null)cam._f0=cam.fov;cam.fov=cam.aspect<1?Math.min(78,cam._f0/Math.max(.55,cam.aspect)):cam._f0;cam.updateProjectionMatrix();};size();new ResizeObserver(size).observe(host);
   // تدوير وتكبير
   const cv=R.domElement;let drag=null,moved=0,pts=new Map(),pinch=0;const ray=new T.Raycaster();
   const hit=e=>{const r=cv.getBoundingClientRect();ray.setFromCamera({x:(e.clientX-r.left)/r.width*2-1,y:-(e.clientY-r.top)/r.height*2+1},cam);const vis=o=>{for(let x=o;x;x=x.parent)if(!x.visible)return false;return true;};const hs=ray.intersectObjects(st.picks.filter(vis),false);return hs[0]&&hs[0].object.userData.act;};
@@ -83,7 +83,7 @@ function stage(host,cfg){const TEST=/[?&]test/.test(location.search);const R=new
   cv.addEventListener("pointermove",e=>{if(!pts.has(e.pointerId)){const a=hit(e);cv.style.cursor=a?"pointer":"grab";return;}pts.set(e.pointerId,[e.clientX,e.clientY]);
     if(pts.size===2){const[a,b]=[...pts.values()],q=Math.hypot(a[0]-b[0],a[1]-b[1]);if(pinch)st.dist=Math.max(4,Math.min(16,st.dist*pinch/q));pinch=q;moved=99;return;}
     if(!drag)return;const dx=e.clientX-drag[0],dy=e.clientY-drag[1];moved+=Math.abs(dx)+Math.abs(dy);st.yaw-=dx*.006;st.pitch=Math.max(.12,Math.min(1.25,st.pitch+dy*.005));drag=[e.clientX,e.clientY];});
-  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(drag&&moved<7){const a=hit(e);if(a)a();}drag=null;};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",e=>{pts.delete(e.pointerId);drag=null;});
+  const up=e=>{pts.delete(e.pointerId);if(pts.size<2)pinch=0;if(pts.size===1){drag=[...pts.values()][0].slice();moved=99;return;}if(drag&&moved<7){const a=hit(e);if(a)a();}drag=null;};cv.addEventListener("pointerup",up);cv.addEventListener("pointercancel",e=>{pts.delete(e.pointerId);drag=null;});
   cv.addEventListener("wheel",e=>{e.preventDefault();st.dist=Math.max(4,Math.min(16,st.dist*(e.deltaY>0?1.08:.92)));},{passive:false});
   let last=performance.now();(function loop(now){const dt=Math.max(0,Math.min(.05,(now-last)/1000))*(st.speed==null?1:st.speed);last=now;st.t+=dt;
     st.anims=st.anims.filter(a=>{a.e+=dt;const k=Math.min(1,a.e/a.d),v=ease(k);a.f(v);if(k>=1){a.done&&a.done();return false;}return true;});

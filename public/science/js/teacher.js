@@ -74,20 +74,21 @@ function prevLesson(l){const all=l.unit.lessons,i=all.indexOf(l);if(i>0)return a
 
 /* ---------- الخطة الفصلية ---------- */
 route(/^#\/t\/semester(?:\/(\w+))?$/,needT((V,k)=>{V.append(crumbs(["الرئيسية","#/"],["ركن المعلّمة","#/t"],"الخطة الفصلية"));
-  const st=lsGet("qatrana.sci.sem",{start:"2026-08-30",ppw:3,off:""});
+  const st=lsGet("qatrana.sci.sem",{start:"2026-08-30",ppw:3,off:""});if(!st.sem){st.sem=CUR_SEM;if(CUR_SEM===2)st.start="2027-01-24";}
   const box=el("div");
   const draw=(sk)=>{box.innerHTML="";const s=SCI.data[TG][sk||k]||SCI.data[TG][SUBJ_ORDER.find(x=>SCI.data[TG][x])];box.append(semPaper(s,st));};
   const start=el("input",{type:"date",value:st.start}),ppw=el("input",{type:"number",min:1,max:6,value:st.ppw,style:{width:"70px"}});
-  const upd=()=>{st.start=start.value;st.ppw=+ppw.value||3;lsSet("qatrana.sci.sem",st);draw(pk.vals()[0]);};start.onchange=upd;ppw.onchange=upd;
+  const semS=el("select",{"aria-label":"الفصل"},el("option",{value:"1"},"الفصل الأول"),el("option",{value:"2"},"الفصل الثاني"));semS.value=String(st.sem);
+  const upd=()=>{const ns=+semS.value;if(ns!==st.sem){st.sem=ns;start.value=ns===2?"2027-01-24":"2026-08-30";}st.start=start.value;st.ppw=+ppw.value||3;lsSet("qatrana.sci.sem",st);draw(pk.vals()[0]);};start.onchange=upd;ppw.onchange=upd;semS.onchange=upd;
   const pk=pickers((s)=>draw(s),{noLesson:true,subj:k});
-  V.append(pk,el("div",{class:"tools noprint"},el("label",{},"بداية الفصل: ",start),el("label",{},"عدد الحصص أسبوعيًّا: ",ppw)),ptools(),box);draw(pk.vals()[0]);}));
+  V.append(pk,el("div",{class:"tools noprint"},el("label",{},"الفصل: ",semS),el("label",{},"بداية الفصل: ",start),el("label",{},"عدد الحصص أسبوعيًّا: ",ppw)),ptools(),box);draw(pk.vals()[0]);}));
 function semPaper(s,st){let d=new Date(st.start+"T00:00:00");const fmt=x=>x.getDate()+"/"+(x.getMonth()+1);
   const addPeriods=n=>{const from=new Date(d);let left=n;let wkLeft=st.ppw;while(left>0){left--;wkLeft--;if(wkLeft<=0){d.setDate(d.getDate()+7);wkLeft=st.ppw;}}const to=new Date(d);to.setDate(to.getDate()+4);return[from,to];};
   const p=el("div",{class:"paper land"});
-  p.append(paperHead(s.name,s.grade),el("h2",{},"الخطة الفصلية · الفصل الدراسي الأول"),
-   el("table",{class:"info"},el("tr",{},el("td",{},el("b",{},"الصف: "),ce(s.grade)),el("td",{},el("b",{},"المبحث: "),ce(s.name)),el("td",{},el("b",{},"عدد الوحدات: "),ce(String(s.units.length))),el("td",{},el("b",{},"عدد الحصص أسبوعيًّا: "),ce(String(st.ppw))))));
+  p.append(paperHead(s.name,s.grade),el("h2",{},"الخطة الفصلية · الفصل الدراسي "+((st.sem||1)===2?"الثاني":"الأول")),
+   el("table",{class:"info"},el("tr",{},el("td",{},el("b",{},"الصف: "),ce(s.grade)),el("td",{},el("b",{},"المبحث: "),ce(s.name)),el("td",{},el("b",{},"عدد الوحدات: "),ce(String(s.units.filter(u=>semOf(u)===(st.sem||1)).length))),el("td",{},el("b",{},"عدد الحصص أسبوعيًّا: "),ce(String(st.ppw))))));
   const t=el("table",{},el("tr",{},el("th",{},"الوحدة / الدرس"),el("th",{},"عدد الحصص"),el("th",{},"الفترة الزمنية"),el("th",{},"النتاجات"),el("th",{},"المواد والتجهيزات"),el("th",{},"استراتيجيات التدريس"),el("th",{},"التقويم: الاستراتيجية / الأداة"),el("th",{},"أنشطة مرافقة"),el("th",{},"تأمّل ذاتي")));
-  s.units.forEach(u=>{t.append(el("tr",{},el("th",{colspan:9,style:{background:"#fbf1d6",color:"#5c3d00"}},ce("الوحدة "+u.n+": "+u.title+(u.pages?" (ص "+u.pages+")":"")))));
+  s.units.filter(u=>semOf(u)===(st.sem||1)).forEach(u=>{t.append(el("tr",{},el("th",{colspan:9,style:{background:"#fbf1d6",color:"#5c3d00"}},ce("الوحدة "+u.n+": "+u.title+(u.pages?" (ص "+u.pages+")":"")))));
     u.lessons.forEach(l=>{const n=periodsFor(l),[a,b]=addPeriods(n);
       t.append(el("tr",{},el("td",{},ce(l.title)),el("td",{class:"center"},ce(String(n))),el("td",{},ce(fmt(a)+" – "+fmt(b))),el("td",{},el("ul",{contenteditable:""},...l.outcomes.slice(0,4).map(o=>el("li",{},o)))),
         el("td",{},ce((l.exps[0]?l.exps[0].mats:"الكتاب المدرسي")+"، منصّة العلوم")),el("td",{},ce(l.exps.length?"الاستقصاء، التعلّم التعاوني، المحاكاة":"دورة التعلّم الخماسية، فكّري-زاوجي-شاركي")),

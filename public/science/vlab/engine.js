@@ -73,6 +73,7 @@ VLab.run=function(def,root){
   el("span",{class:"ttl"},ttl));
  const chbar=el("div",{class:"ch"},starsEl,...chs);
  const host3=el("div",{class:"host3"});const is3=!!def.three&&window.VLab3D&&VLab3D.ok();const stage=el("div",{class:"stage"+(is3?" s3":"")},is3?host3:cv,toast,is3?el("div",{class:"hint3"},"👆 اسحبي لتدوير المشهد · قرّبي بإصبعين · انقري على الأدوات"):null);
+ if(def.three&&!is3&&!def.draw)stage.append(el("div",{style:"position:absolute;inset:0;display:grid;place-items:center;text-align:center;padding:24px;color:#f3dfa8;font-weight:800;background:#22171a"},"جهازكِ أو متصفّحكِ لا يدعم العرض ثلاثي الأبعاد (WebGL). جرّبي متصفّح Chrome حديثًا أو جهازًا آخر، وما زال بإمكانكِ استخدام المتغيّرات والقراءات والدفتر."));
  const tabV=el("button",{class:"on"},"🎛️ المتغيّرات"),tabR=el("button",{},"📊 القراءات");
  const body=el("div");
  const panel=el("div",{class:"panel"},el("div",{class:"tabs"},tabV,tabR),body);

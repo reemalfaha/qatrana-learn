@@ -7,7 +7,13 @@ const CONFIG={
 };
 const SUBJ_ORDER=["sci","bio","chem","phys","earth"];
 const SCI={data:{},add(g,k,d){(this.data[g]=this.data[g]||{})[k]=Object.assign({key:k,grade:g},d);
-  d.units.forEach(u=>{u.subj=k;u.grade=g;u.lessons.forEach(l=>{l.unit=u;l.subj=k;l.grade=g;})});}};
+  d.units.forEach(u=>{u.subj=k;u.grade=g;u.lessons.forEach(l=>{l.unit=u;l.subj=k;l.grade=g;})});},
+  /* وحدات الفصل الدراسي الثاني تُضاف إلى المبحث نفسه (sem:2) مع كتبها */
+  more(g,k,o){const s=(this.data[g]||{})[k];if(!s)return;(o.books||[]).forEach(b=>{b.sem=2;s.books=(s.books||[]).filter(x=>x.key!==b.key).concat(b)});
+   o.units.forEach(u=>{u.sem=2;u.subj=k;u.grade=g;u.lessons.forEach(l=>{l.unit=u;l.subj=k;l.grade=g;l.sims=l.sims||[];l.exps=l.exps||[];l.m3d=l.m3d||[];l.terms=l.terms||[];});s.units.push(u)});}};
+/* الفصل الدراسي الحالي: الثاني من 20 كانون الثاني حتى نهاية آب */
+const CUR_SEM=(()=>{const d=new Date(),m=d.getMonth()+1;return (m>=2&&m<=8)||(m===1&&d.getDate()>=20)?2:1})();
+const semOf=u=>u.sem||1;
 const ICONS={
  leaf:'<path d="M5 19c8 0 14-6 14-14-8 0-14 6-14 14z"/><path d="M5 19l8-8"/>',
  flask:'<path d="M9 3h6M10 3v6l-5.5 9.5A2 2 0 0 0 6.2 21.5h11.6a2 2 0 0 0 1.7-3L14 9V3"/><path d="M7.5 15h9"/>',

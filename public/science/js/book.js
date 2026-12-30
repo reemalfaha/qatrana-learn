@@ -11,9 +11,9 @@ function bookTitle(b){return (b.kind[0]==="a"?"كتاب الأنشطة والت�
 const pdfPage=(b,printed)=>printed+(b.off||0);
 const firstNum=s=>{const m=String(s||"").match(/\d+/);return m?+m[0]:1;};
 function expRef(x){const m=String(x.src||"").match(/كتاب\s*(الطالب|الأنشطة)\D*?(\d+)/);if(!m)return null;return {kind:m[1]==="الأنشطة"?"a":"s",p:+m[2]};}
-function findBook(s,kind,printed){return booksOf(s).find(b=>b.kind===kind&&(!b.from||printed>=b.from)&&(!b.to||printed<=b.to))||booksOf(s).find(b=>b.kind===kind);}
-window.SCIBOOK={expLink(l,x){const s=subjOf(l),r=expRef(x);if(!r)return null;const b=findBook(s,r.kind,r.p);return b?"#/book/"+b.key+"/"+pdfPage(b,r.p):null;},
- lessonLink(l){const s=subjOf(l),b=findBook(s,"s",firstNum(l.pages));return b?"#/book/"+b.key+"/"+pdfPage(b,firstNum(l.pages)):null;}};
+function findBook(s,kind,printed,sem){const bs=booksOf(s),sm=b=>(b.sem||(/2$/.test(b.kind)?2:1))===(sem||1);return bs.find(b=>b.kind[0]===kind&&sm(b)&&(!b.from||printed>=b.from)&&(!b.to||printed<=b.to))||bs.find(b=>b.kind[0]===kind&&sm(b))||(sem===2?null:bs.find(b=>b.kind===kind));}
+window.SCIBOOK={expLink(l,x){const s=subjOf(l),r=expRef(x);if(!r)return null;const b=findBook(s,r.kind,r.p,l.unit&&l.unit.sem);return b?"#/book/"+b.key+"/"+pdfPage(b,r.p):null;},
+ lessonLink(l){const s=subjOf(l),b=findBook(s,"s",firstNum(l.pages),l.unit&&l.unit.sem);return b?"#/book/"+b.key+"/"+pdfPage(b,firstNum(l.pages)):null;}};
 function allBooks(){const out=[];for(const g in SCI.data)for(const k of SUBJ_ORDER){const s=SCI.data[g][k];if(s)booksOf(s).forEach(b=>out.push([b,s]));}return out;}
 async function meta(key){if(META[key])return META[key];const r=await fetch("book/"+key+"/s.json");META[key]=await r.json();return META[key];}
 

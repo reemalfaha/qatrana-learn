@@ -41,10 +41,12 @@ function tool(h,ic,t,d){return el("a",{class:"card tcard",href:h},el("span",{cla
 /* ---------- المبحث ---------- */
 route(/^#\/s\/(\w+)$/,(V,k)=>{const s=G()[k];if(!s){go("#/");return;}
   V.append(crumbs(["الرئيسية","#/"],s.name+" · الصف "+S.grade));
-  V.append(el("div",{class:"lhead",style:{"--c":s.color}},el("div",{class:"en"},"الصف "+S.grade+" · الفصل الدراسي الأول"),el("h1",{},s.name),el("div",{class:"idea"},subjProgress(s)+"% من دروس المبحث مُنجَزة")));
+  const hasS2=s.units.some(u=>semOf(u)===2);let sem=hasS2?lsGet("qatrana.sci.semv",CUR_SEM):1;if(sem===2&&!hasS2)sem=1;
+  V.append(el("div",{class:"lhead",style:{"--c":s.color}},el("div",{class:"en"},"الصف "+S.grade+" · الفصل الدراسي "+(sem===2?"الثاني":"الأول")),el("h1",{},s.name),el("div",{class:"idea"},subjProgress(s)+"% من دروس المبحث مُنجَزة")));
+  if(hasS2)V.append(el("div",{class:"semtabs",role:"tablist",style:{display:"flex",gap:"8px",marginTop:"12px",flexWrap:"wrap"}},...[[1,"📗 الفصل الدراسي الأول"],[2,"📘 الفصل الدراسي الثاني"]].map(([n,t])=>el("button",{class:"btn sm"+(n===sem?" gold":""),role:"tab","aria-selected":String(n===sem),onclick:()=>{lsSet("qatrana.sci.semv",n);render()}},t))));
   if(k==="sci"||k==="chem")V.append(el("div",{class:"grid g2",style:{marginTop:"14px"}},el("a",{class:"card tcard",href:"chem3d/#ptable",target:"_blank",rel:"noopener"},el("span",{class:"ic"},"🧪"),el("div",{},el("h3",{},"الجدول الدوري التفاعلي"),el("p",{},"اضغطي على أي عنصر لتعرفي خصائصه وتدرّجها"))),
     el("a",{class:"card tcard",href:"labs/electrons.html",target:"_blank",rel:"noopener"},el("span",{class:"ic"},"⚛️"),el("div",{},el("h3",{},"ابني الذرّة"),el("p",{},"عبّئي الإلكترونات في المدارات حسب العدد الذرّي")))));
-  s.units.forEach(u=>{const box=el("section",{class:"card unit",style:{"--c":s.color,marginTop:"16px"}});
+  s.units.filter(u=>semOf(u)===sem).forEach(u=>{const box=el("section",{class:"card unit",style:{"--c":s.color,marginTop:"16px"}});
     box.append(el("div",{class:"unit-h"},el("span",{class:"unit-n"},u.n),el("div",{},el("h3",{},"الوحدة "+u.n+": "+u.title),u.idea?el("p",{class:"muted small",style:{margin:0}},u.idea):null)));
     const ls=el("div",{class:"lessons"});
     u.lessons.forEach((l,i)=>ls.append(el("a",{class:"les"+(S.done[l.id]?" done":""),href:"#/l/"+l.id},el("span",{class:"st"},S.done[l.id]?"✓":i+1),

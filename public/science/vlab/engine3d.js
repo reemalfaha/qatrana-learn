@@ -92,7 +92,7 @@ V3.init=function(host,def,S){const w=host.clientWidth||400,h=Math.round(w*(def.a
  room(scene);const target=new T.Vector3(...(def.target||[0,.55,0]));
  const ray=new T.Raycaster(),mouse=new T.Vector2();const ctx={T,scene,cam,renderer,V3,MAT,host,taps:[]};
  const ctl=controls(cam,renderer.domElement,target,Object.assign({},def.view||{},{onTap:e=>{const r=renderer.domElement.getBoundingClientRect();mouse.set((e.clientX-r.left)/r.width*2-1,-(e.clientY-r.top)/r.height*2+1);ray.setFromCamera(mouse,cam);
-  const hits=ray.intersectObjects(ctx.taps,true);if(hits.length&&def.tap){let o=hits[0].object;while(o&&!o.userData.tap)o=o.parent;if(o)def.tap(o.userData.tap,S,ctx)}}}));
+  const hits=ray.intersectObjects(ctx.taps,true);if(hits.length&&def.tap){let o=hits[0].object;while(o&&o.userData.tap===undefined)o=o.parent;if(o)def.tap(o.userData.tap,S,ctx)}}}));
  ctx.ctl=ctl;const world=def.build(ctx,S)||{};
  scene.traverse(o=>{if(o.isMesh&&!o.material.transparent){o.castShadow=true;o.receiveShadow=true}});
  const ro=new ResizeObserver(()=>{const W=host.clientWidth;if(!W)return;const H=Math.round(W*(def.aspect||.78));renderer.setPixelRatio(prFor(W,H));renderer.setSize(W,H);cam.aspect=W/H;cam.updateProjectionMatrix()});ro.observe(host);

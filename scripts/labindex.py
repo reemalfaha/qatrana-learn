@@ -14,6 +14,13 @@ out=[]
 for k,t in re.findall(r'^"([a-z0-9-]+)":\{t:"([^"]+)"',B,re.M):
   m=re.match(r'([a-z])(\d+)-',k)
   if k in vx: out.append({"k":k,"g":G[m.group(2)],"s":SB[m.group(1)],"t":t,"a":(VT.get(vx[k].split("&")[0],"")+" "+KW.get(k,"")).strip(),"u":BASE+vx[k]})
+# الفصل الدراسي الثاني (data/g9-s2.js): التجارب مكتوبة داخل الدروس
+S2=open(d+'data/g9-s2.js',encoding='utf8').read()
+for lm in re.finditer(r'\{id:"([a-z]\d+-\d+-\d+)".*?exps:\[(.*?)\],\s*quiz',S2,re.S):
+  lid=lm.group(1);m=re.match(r'([a-z])(\d+)-',lid)
+  for i,t in enumerate(re.findall(r'\{t:"([^"]+)"',lm.group(2))):
+    k=lid+"-"+str(i)
+    if k in vx: out.append({"k":k,"g":G[m.group(2)],"s":SB[m.group(1)],"t":t,"a":VT.get(vx[k].split("&")[0],""),"u":BASE+vx[k],"sem":2})
 out+= [{"k":"x-bond","g":"العاشر","s":"الكيمياء","t":"بناء الروابط الأيونية والتساهمية بالتجريب","u":BASE+"c10-bondlab"},
        {"k":"x-eq","g":"التاسع","s":"الكيمياء","t":"كتابة المعادلات الكيميائية وموازنتها","u":BASE+"c9-eqlab"}]
 open(d+'data/labindex.js','w',encoding='utf8').write("/* مولَّد تلقائيًّا من scripts/labindex.py — لا تعدّليه يدويًّا */\nwindow.QL_LABS="+json.dumps(out,ensure_ascii=False,separators=(',',':'))+";\n")
